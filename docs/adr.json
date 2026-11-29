@@ -1175,7 +1175,12 @@
       "status": "Accepted",
       "date": "2026-11-24",
       "decided_by": "https://github.com/xippios/sdk-core/issues/474",
-      "amended": [],
+      "amended": [
+        {
+          "date": "2026-11-29",
+          "by": "https://github.com/xippios/sdk-core/issues/644"
+        }
+      ],
       "amends": [],
       "supersedes": [],
       "other": [],
