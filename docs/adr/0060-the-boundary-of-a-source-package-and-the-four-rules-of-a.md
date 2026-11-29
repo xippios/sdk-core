@@ -128,11 +128,10 @@ third reading after the table's title and the same release's XLS, a fixed table 
 layout that the package writes by hand, keyed by the page's title and the table's position and
 guarded by the count of tables on each page, which a record reads only where the file and the
 XLS give no value, and then says `layout`, and which an offline test holds against a sample of
-the XLS and the live suite against the latest XLS, as ADR-0061, decision 12, holds a value set
-written by hand from upstream's document, since sdk-usda-wasde reads its XML, then the same
-release's XLS, then that table, by the maintainer's decisions of 2026-11-23 and 2026-11-27 that
-https://github.com/xippios/sdk-core/issues/633 cites, so that a reading stands where an XLS is
-missing or its layout changed; the table stands under this exception and no other, so that
+the XLS and the live suite against the latest XLS, since sdk-usda-wasde reads its XML, then the
+same release's XLS, then that table, by the maintainer's decisions of 2026-11-23 and 2026-11-27
+that https://github.com/xippios/sdk-core/issues/633 cites, so that a reading stands where an
+XLS is missing or its layout changed; the table stands under this exception and no other, so that
 decision 3, by which a package builds no list or rule of its own, and the six sentences of
 conventions §14 stand as written, and the amendment adds no rule for another source; ADR-0020,
 whose amendment of 2026-11-24 names the exception as it stood that day and points here, holds
