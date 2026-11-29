@@ -1,6 +1,6 @@
 # ADR-0060: The boundary of a source package and the four rules of a record that a package shapes itself
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Amended 2026-11-29 by https://github.com/xippios/sdk-core/issues/644
 
 ## Context
 
@@ -120,3 +120,21 @@ prints is read into the type that keeps all of it, and no text stands beside it.
   sdk-faostat and sdk-eurostat keep the printed text beside the number that they parse.
 - A slice that leaves is no loss to a caller: the task it fixed takes the same arguments, and what
   is built on the packages names its own slices.
+
+## Amendment 2026-11-29
+
+Amended by https://github.com/xippios/sdk-core/issues/644: decision 7's one exception names a
+third reading after the table's title and the same release's XLS, a fixed table of the report's
+layout that the package writes by hand, keyed by the page's title and the table's position and
+guarded by the count of tables on each page, which a record reads only where the file and the
+XLS give no value, and then says `layout`, and which an offline test holds against a sample of
+the XLS and the live suite against the latest XLS, since sdk-usda-wasde reads its XML, then the
+same release's XLS, then that table, by the maintainer's decisions of 2026-11-23 and 2026-11-27
+that https://github.com/xippios/sdk-core/issues/633 cites, so that a reading stands where an
+XLS is missing or its layout changed; the table stands under this exception and no other, so that
+decision 3, by which a package builds no list or rule of its own, and the six sentences of
+conventions §14 stand as written, and the amendment adds no rule for another source; ADR-0020,
+whose amendment of 2026-11-24 names the exception as it stood that day and points here, holds
+two amendments and takes no third; and conventions §3 state the third reading in the sentence
+that quotes the exception, while the other decisions, the rest of decision 7 and the
+consequences stand as written.

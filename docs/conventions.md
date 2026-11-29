@@ -318,8 +318,12 @@ skip it (§8, §9; ADR-0040).
   label; and a code and its label stand side by side (ADR-0060, decision 7; ADR-0020, amendment
   2026-11-24).
   Where the file names no value that such a record needs, the commodity of a table say, the
-  record reads it from the table's title or from another file of the same release and says which
-  (ADR-0060, decision 7; ADR-0020, amendment 2026-11-24).
+  record reads it from the table's title or from another file of the same release, and, where
+  neither gives it, from a fixed table of the report's layout that the package writes by hand,
+  keyed by the page's title and the table's position and guarded by the count of tables on each
+  page, and says which, `layout` for the fixed table, which an offline test holds against a
+  sample of the other file and the live suite against that file of the latest release (ADR-0060,
+  decision 7, amendment 2026-11-29; ADR-0020, amendment 2026-11-24).
 - Documented personal identifiers stay out of the projections tasks return (ADR-0017):
   `ssn`, `iban` and what the source judges equivalent (a national identification number,
   a bank account number, a tax number), unless a task fetches them deliberately and says
