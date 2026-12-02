@@ -1,6 +1,6 @@
 # ADR-0060: The boundary of a source package and the four rules of a record that a package shapes itself
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Amended 2026-11-29 by https://github.com/xippios/sdk-core/issues/644
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Amended 2026-11-29 by https://github.com/xippios/sdk-core/issues/644 · Amended 2026-12-02 by https://github.com/xippios/sdk-core/issues/648
 
 ## Context
 
@@ -138,3 +138,21 @@ whose amendment of 2026-11-24 names the exception as it stood that day and point
 two amendments and takes no third; and conventions §3 state the third reading in the sentence
 that quotes the exception, while the other decisions, the rest of decision 7 and the
 consequences stand as written.
+
+## Amendment 2026-12-02
+
+Amended by https://github.com/xippios/sdk-core/issues/648: beside decision 8's rule that a
+package's default is upstream's own, a package may default to a smaller page than upstream in
+three cases, where upstream bills each row that it returns, as X bills each post that sdk-x's
+`get_list_posts` returns, where the task sends one more request for each row, as
+sdk-google-mail's `search_messages` does for each message that it finds, or where upstream
+documents no default, as X documents none for sdk-x's `get_user_posts`, and the task's docstring
+then names upstream's own default, or says that upstream documents none, and why the package's is
+smaller, by the maintainer's decision of 2026-12-02, since a call that names no size spends a
+whole page of upstream's size in the first two cases and has no documented default to take in the
+third; the clause is about the size of a page alone, so that the default of every other parameter
+stays upstream's own, it permits no default page larger than upstream's, and a caller still sets
+the size, so that decision 4 and the six sentences of conventions §14 stand as written; the
+amendment asks nothing new of a source; and conventions §2 state the three cases in the sentence
+after the one that holds a default to upstream's own, while the other decisions, the rest of
+decision 8, the amendment of 2026-11-29 and the consequences stand as written.
