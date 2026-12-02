@@ -5,6 +5,29 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0: only a breaking change bumps the
 minor, conventions §12).
 
+## [0.5.1] - 2026-12-02
+
+### Changed
+
+- Conventions §2 let a package default to a smaller page than upstream where upstream bills each
+  row that it returns, where the task sends one more request for each row, or where upstream
+  documents no default. The task's docstring then names upstream's own default, or says that
+  upstream documents none, and why the package's is smaller. The clause asks nothing new of a
+  source, every other default stays upstream's own, and the conventions read 1.31, for this clause
+  and for the fixed table of a report's layout.
+  (ADR-0060, §2, https://github.com/xippios/sdk-core/issues/646,
+  https://github.com/xippios/sdk-core/issues/648)
+- Conventions §3 name a third reading in the one exception of a record that a package shapes
+  itself: where neither the table's title nor another file of the same release gives a value that
+  the file does not name, the record reads it from a fixed table of the report's layout that the
+  package writes by hand, keyed by the page's title and the table's position and guarded by the
+  count of tables on each page, and says `layout`. An offline test holds the table against a
+  sample of the other file and the live suite against that file of the latest release, and the
+  exception adds no rule for another source. The rule that a package builds no list of its own
+  names the table as its one exception, and §14's opening points to it.
+  (ADR-0060, §3, §14, https://github.com/xippios/sdk-core/issues/633,
+  https://github.com/xippios/sdk-core/issues/644)
+
 ## [0.5.0] - 2026-11-25
 
 ### Added

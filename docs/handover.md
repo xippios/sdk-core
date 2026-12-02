@@ -16,7 +16,7 @@ in the same release, and a name with one consumer went back to its source (ADR-0
 source adopts it and sdk-template 0.5.0 together, in one adoption PR before its next release,
 judged against conventions §15 and nothing else. A core minor is a breaking change of the source,
 so the adoption's fragment is `breaking` and the source's release a minor (§12; §15 item 9), and
-the conventions that the source then applies read 1.30.
+the conventions that the source then applies read 1.30, or 1.31 once v0.5.1 stands.
 
 The tag follows a proof: three sources adopt core's and the template's `main` on branches that pin
 both by commit, and what they meet comes back to core as follow-ups of its steps and to this part
@@ -202,6 +202,14 @@ its own. §9 and §11 are unchanged.
   decision 4; ADR-0039, amendment 2026-11-24), and the copies of code with one consumer follow the
   record of core's scope (ADR-0059, decisions 2, 5 and 8).
 
+Core 0.5.1, a patch, changes the conventions' text alone and raises them to 1.31. Both of its
+clauses permit and ask nothing new of a source: §2 lets a package default to a smaller page than
+upstream in three cases (ADR-0060, decision 8, amendment 2026-12-02), and §3 names a fixed table of
+a report's layout as the third reading in the one exception of a record that a package shapes
+itself (ADR-0060, decision 7, amendment 2026-11-29). So 0.5.1 has no part of its own here: a source
+that applied 1.30 adopts nothing, its bound `~=0.5.0` admits the patch, and a source that adopts
+0.5.0 once v0.5.1 stands applies 1.31 and names it in its fragment.
+
 ### Every source
 
 - **Item 1, the core floor**: `core_version=0.5.0`, so `xippios-core~=0.5.0` and each of its
@@ -335,5 +343,6 @@ its own. §9 and §11 are unchanged.
       root's imports, so that a source's run time loads no frame, as `xippios.core` keeps
       `xippios.core.refresh` out of its own (ADR-0062, decision 1).
   17. The adoption's `breaking` fragment names the core bound `~=0.5.0`, the template's tag
-      `v0.5.0` and conventions 1.30, and each change of the first list that the adoption brings to
-      its callers has its entry among the adoption's fragments (§15 item 9).
+      `v0.5.0` and conventions 1.30, or 1.31 once v0.5.1 stands, and each change of the first
+      list that the adoption brings to its callers has its entry among the adoption's fragments
+      (§15 item 9).
