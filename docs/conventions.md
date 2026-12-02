@@ -1,6 +1,6 @@
 # xippios SDK family — conventions
 
-Version 1.30 · 2026-11-24 · applies to every `sdk-*` repository under
+Version 1.31 · 2026-12-02 · applies to every `sdk-*` repository under
 github.com/xippios, and to the host `xippios-mcp` where ADR-0026 binds it.
 Changes to this file require an ADR in `docs/adr/` and a PR against `sdk-core`. A
 convention that seems wrong is followed, and said in the pull request that meets it, until
@@ -117,7 +117,11 @@ Supporting modules: `models.py` (pydantic models), `reference/` (packaged data f
 plus a loader), `_client.py` (the configured `xippios.core.client` instance).
 
 A caller can set what upstream documents as a parameter, and a package's default for it is
-upstream's own (ADR-0060, decision 8). A documented parameter that a caller cannot set yet stands
+upstream's own (ADR-0060, decision 8). A package may default to a smaller page than upstream
+where upstream bills each row that it returns, where the task sends one more request for each row,
+or where upstream documents no default, and the task's docstring then names upstream's own
+default, or says that upstream documents none, and why the package's is smaller (ADR-0060,
+decision 8, amendment 2026-12-02). A documented parameter that a caller cannot set yet stands
 while the README's `## Scope` names it with its public issue (ADR-0060, decision 8;
 https://github.com/xippios/sdk-core/issues/611).
 Several values of one upstream filter are one argument that takes a list, which the package
