@@ -343,7 +343,8 @@ skip it (§8, §9; ADR-0040).
   stays that upstream's. Mapping between sources is business logic and lives outside this
   family.
 - A label names a code in upstream's own words, from upstream's own list of the same source, and
-  a package builds no list, name, grouping or rule of its own (ADR-0060, decision 3).
+  a package builds no list, name, grouping or rule of its own, with one exception, the fixed
+  table of a report's layout (ADR-0060, decision 3; ADR-0060, decision 7, amendment 2026-11-29).
   A ranking leaves the source packages with the groupings and the joins that serve it, since a
   rank is a value that the package derives (ADR-0060, decision 8).
 - Reference data (commodity codes, country codes, report calendars) ships inside the
@@ -1511,8 +1512,8 @@ which §12 bounds to one minor.
 ## 14. The boundary of a source package
 
 A source package returns and leaves what six sentences say, word for word as ADR-0060,
-decisions 1 to 6, states them, and each section above holds the rule of its subject once
-(ADR-0060).
+decisions 1 to 6, states them, and each section above holds the rule of its subject once, §3 that
+of the third sentence with its one exception (ADR-0060).
 
 1. **Values.** A package returns each value of upstream's data as upstream states it, under
    upstream's own name, code and unit. It derives no value of the data and converts none. Where it
