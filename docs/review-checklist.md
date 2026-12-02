@@ -28,7 +28,8 @@ the repository it reviews.
 2. **Fidelity** (ADR-0028, ADR-0060, ADR-0061; not the host's): upstream names and semantics,
    no cross-source normalisation; every parameter and default traceable to `docs/upstream/`, its
    hand-written `OBSERVED.md` included (conventions §3), or listed as an assumption in the
-   description. A source's `scripts/refresh_upstream.py` on core's frame names its `Snapshot`
+   description, but for a default page smaller than upstream's, which conventions §2 permits in
+   three cases. A source's `scripts/refresh_upstream.py` on core's frame names its `Snapshot`
    `SNAPSHOT` at its top level, which loads with no request and no write, its run under
    `if __name__ == "__main__":`, since no check of core reads the script and the review alone
    holds its form (conventions §3; ADR-0062, decision 3). A change stays inside the boundary of
