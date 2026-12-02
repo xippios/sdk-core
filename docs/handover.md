@@ -16,7 +16,7 @@ in the same release, and a name with one consumer went back to its source (ADR-0
 source adopts it and sdk-template 0.5.0 together, in one adoption PR before its next release,
 judged against conventions §15 and nothing else. A core minor is a breaking change of the source,
 so the adoption's fragment is `breaking` and the source's release a minor (§12; §15 item 9), and
-the conventions that the source then applies read 1.30.
+the conventions that the source then applies read 1.30, or 1.31 once v0.5.1 stands.
 
 The tag follows a proof: three sources adopt core's and the template's `main` on branches that pin
 both by commit, and what they meet comes back to core as follow-ups of its steps and to this part
@@ -133,14 +133,6 @@ since `v0.4.1`. Each points to the sentence that states it in its section, with 
 source, and the history of its rules left (ADR-0068, decisions 2 and 3), which changes no rule of
 its own. §9 and §11 are unchanged.
 
-Core 0.5.1, a patch, changes the conventions' text alone and raises them to 1.31. Both of its
-clauses permit and ask nothing new of a source: §2 lets a package default to a smaller page than
-upstream in three cases (ADR-0060, decision 8, amendment 2026-12-02), and §3 names a fixed table of
-a report's layout as the third reading in the one exception of a record that a package shapes
-itself (ADR-0060, decision 7, amendment 2026-11-29). So 0.5.1 has no part of its own here: a source
-that applied 1.30 adopts nothing, its bound `~=0.5.0` admits the patch, and a source that adopts
-0.5.0 once v0.5.1 stands applies 1.31 and names it in its fragment.
-
 - **The header**: what binds names no source but `example` outside the citation of a public
   record of the organization, which is an issue, a pull request, a record or a report, and the
   organization's check is planned (ADR-0065, decisions 5 and 6;
@@ -209,6 +201,14 @@ that applied 1.30 adopts nothing, its bound `~=0.5.0` admits the patch, and a so
 - **§15, adoption**: the adoption's items stand here once, and route (3) leaves (ADR-0068,
   decision 4; ADR-0039, amendment 2026-11-24), and the copies of code with one consumer follow the
   record of core's scope (ADR-0059, decisions 2, 5 and 8).
+
+Core 0.5.1, a patch, changes the conventions' text alone and raises them to 1.31. Both of its
+clauses permit and ask nothing new of a source: §2 lets a package default to a smaller page than
+upstream in three cases (ADR-0060, decision 8, amendment 2026-12-02), and §3 names a fixed table of
+a report's layout as the third reading in the one exception of a record that a package shapes
+itself (ADR-0060, decision 7, amendment 2026-11-29). So 0.5.1 has no part of its own here: a source
+that applied 1.30 adopts nothing, its bound `~=0.5.0` admits the patch, and a source that adopts
+0.5.0 once v0.5.1 stands applies 1.31 and names it in its fragment.
 
 ### Every source
 
@@ -343,5 +343,6 @@ that applied 1.30 adopts nothing, its bound `~=0.5.0` admits the patch, and a so
       root's imports, so that a source's run time loads no frame, as `xippios.core` keeps
       `xippios.core.refresh` out of its own (ADR-0062, decision 1).
   17. The adoption's `breaking` fragment names the core bound `~=0.5.0`, the template's tag
-      `v0.5.0` and conventions 1.30, and each change of the first list that the adoption brings to
-      its callers has its entry among the adoption's fragments (§15 item 9).
+      `v0.5.0` and conventions 1.30, or 1.31 once v0.5.1 stands, and each change of the first
+      list that the adoption brings to its callers has its entry among the adoption's fragments
+      (§15 item 9).
