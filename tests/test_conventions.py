@@ -2032,3 +2032,48 @@ def test_section_10_s_input_case_gives_no_example_that_takes_a_kind() -> None:
     # The examples of a value that takes a kind went stale: the input case cites its record alone.
     rule = sentence(section(10), "is an input of the test and takes no kind")
     assert "a time value given to a model" not in rule, f"§10: {rule!r} keeps its stale example"
+
+
+# §2 and ADR-0060, decision 8: a default page smaller than upstream's, in three cases (decided by
+# the maintainer in https://github.com/xippios/sdk-core/issues/648).
+
+PAGE_QUESTION = "https://github.com/xippios/sdk-core/issues/648"
+PAGE_CASES = (
+    "a smaller page than upstream",
+    "where upstream bills each row that it returns",
+    "where the task sends one more request for each row",
+    "where upstream documents no default",
+    "docstring then names upstream's own default, or says that upstream documents none, and why "
+    "the package's is smaller",
+)
+
+
+def test_section_2_lets_a_default_page_be_smaller_than_upstream_s_in_one_sentence() -> None:
+    rule = sentence(section(2), "may default to a smaller page than upstream")
+    for name in (*PAGE_CASES, "ADR-0060, decision 8, amendment 2026-12-02"):
+        assert name in rule, f"§2: {rule!r} does not name {name!r}"
+    # The clause is about a page's size, so the rule of every other default stands before it.
+    default = sentence(section(2), "a package's default for it is upstream's own")
+    assert section(2).index(default) < section(2).index(rule)
+    item = checklist_item(2)
+    assert "a default page smaller than upstream's, which conventions §2 permits" in item
+
+
+def test_adr_0060_names_the_smaller_default_page_in_one_sentence_its_last_amendment() -> None:
+    (amendment,) = amendments(BOUNDARY, "2026-12-02")
+    assert amendment.startswith(f"Amended by {PAGE_QUESTION}:"), amendment[:60]
+    assert amendment.endswith("."), "the sentence ends the record"
+    assert ". " not in amendment, "one sentence"
+    for name in (
+        "decision 8",
+        *PAGE_CASES,
+        "the default of every other parameter stays upstream's own",
+        "no default page larger than upstream's",
+        "asks nothing new of a source",
+    ):
+        assert name in amendment, f"{BOUNDARY}'s amendment does not name {name!r}"
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[BOUNDARY]["amended"] == [
+        {"date": "2026-11-29", "by": "https://github.com/xippios/sdk-core/issues/644"},
+        {"date": "2026-12-02", "by": PAGE_QUESTION},
+    ]
