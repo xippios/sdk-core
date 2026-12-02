@@ -2077,3 +2077,30 @@ def test_adr_0060_names_the_smaller_default_page_in_one_sentence_its_last_amendm
         {"date": "2026-11-29", "by": "https://github.com/xippios/sdk-core/issues/644"},
         {"date": "2026-12-02", "by": PAGE_QUESTION},
     ]
+
+
+# §3 and §14: the rule on own lists names the fixed table of a report's layout, its one exception,
+# which §3's sentence on a shaped record allows (the conventions check's finding,
+# https://github.com/xippios/sdk-core/pull/650#issuecomment-7347582901).
+
+FIXED_TABLE = "ADR-0060, decision 7, amendment 2026-11-29"
+
+
+def test_section_3_names_the_fixed_table_beside_the_rule_on_own_lists() -> None:
+    rule = sentence(section(3), "a package builds no list, name, grouping or rule of its own")
+    for name in (
+        "with one exception, the fixed table of a report's layout",
+        "ADR-0060, decision 3",
+        FIXED_TABLE,
+    ):
+        assert name in rule, f"§3: {rule!r} does not name {name!r}"
+    # The sentence that allows the table cites the same amendment and stands before the rule.
+    allowed = sentence(section(3), "from a fixed table of the report's layout")
+    assert FIXED_TABLE in allowed
+    assert section(3).index(allowed) < section(3).index(rule)
+
+
+def test_section_14_s_opening_points_to_the_third_sentence_s_exception() -> None:
+    # The six sentences stand word for word as the record has them, so the opening holds the link.
+    opening = section(14).split(" 1. ")[0]
+    assert "§3 that of the third sentence with its one exception" in opening, f"§14: {opening!r}"
