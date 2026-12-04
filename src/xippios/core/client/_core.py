@@ -574,8 +574,99 @@ class AsyncClient:
             ValueError: Both ``json`` and ``data`` were given; nothing is sent.
             ValidationError: The answer has a body that is not JSON, naming ``path``.
         """
+        return await self._write_json(
+            "POST", path, json=json, data=data, params=params, headers=headers, auth=auth
+        )
+
+    async def put_json(
+        self,
+        path: str,
+        *,
+        json: Any = None,
+        data: Mapping[str, Any] | None = None,
+        params: Params = None,
+        headers: Mapping[str, str] | None = None,
+        auth: httpx.Auth | _ClientAuth | None = _CLIENT_AUTH,
+    ) -> Any:
+        """PUT and decode a JSON answer, ``None`` for an answer with no body.
+
+        ``post_json`` with the method ``PUT``: ``request("PUT", ...)``, so ``classify``, the
+        hooks and the limiter apply, the request is sent once, after a 429 or a 5xx too, its
+        error saying what became of it (ADR-0011), and the cache is neither read nor written.
+        An answer with no body at all returns ``None``; any other body is decoded as
+        ``get_answer`` decodes it (ADR-0071).
+
+        Args:
+            path: Path joined onto the base URL, e.g. ``"/drafts/r-1"``.
+            json: JSON body, e.g. ``{"id": "r-1", "message": {"raw": "eA"}}``.
+            data: Form body, sent form-encoded, e.g. ``{"title": "First thing"}``, for an
+                upstream whose writes take form fields; never with ``json``.
+            params: Query parameters.
+            headers: Extra headers for this request only.
+            auth: As for ``request``: the client's credentials by default, ``None`` for
+                none, an ``httpx.Auth`` to replace them.
+
+        Raises:
+            ValueError: Both ``json`` and ``data`` were given; nothing is sent.
+            ValidationError: The answer has a body that is not JSON, naming ``path``.
+        """
+        return await self._write_json(
+            "PUT", path, json=json, data=data, params=params, headers=headers, auth=auth
+        )
+
+    async def patch_json(
+        self,
+        path: str,
+        *,
+        json: Any = None,
+        data: Mapping[str, Any] | None = None,
+        params: Params = None,
+        headers: Mapping[str, str] | None = None,
+        auth: httpx.Auth | _ClientAuth | None = _CLIENT_AUTH,
+    ) -> Any:
+        """PATCH and decode a JSON answer, ``None`` for an answer with no body.
+
+        ``post_json`` with the method ``PATCH``: ``request("PATCH", ...)``, so ``classify``,
+        the hooks and the limiter apply, the request is sent once, after a 429 or a 5xx too,
+        its error saying what became of it (ADR-0011), and the cache is neither read nor
+        written. An answer with no body at all returns ``None``; any other body is decoded
+        as ``get_answer`` decodes it (ADR-0071).
+
+        Args:
+            path: Path joined onto the base URL, e.g. ``"/labels/l-1"``.
+            json: JSON body holding the fields to change, e.g. ``{"name": "First thing"}``.
+            data: Form body, sent form-encoded, e.g. ``{"title": "First thing"}``, for an
+                upstream whose writes take form fields; never with ``json``.
+            params: Query parameters.
+            headers: Extra headers for this request only.
+            auth: As for ``request``: the client's credentials by default, ``None`` for
+                none, an ``httpx.Auth`` to replace them.
+
+        Raises:
+            ValueError: Both ``json`` and ``data`` were given; nothing is sent.
+            ValidationError: The answer has a body that is not JSON, naming ``path``.
+        """
+        return await self._write_json(
+            "PATCH", path, json=json, data=data, params=params, headers=headers, auth=auth
+        )
+
+    async def _write_json(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: Any,
+        data: Mapping[str, Any] | None,
+        params: Params,
+        headers: Mapping[str, str] | None,
+        auth: httpx.Auth | _ClientAuth | None,
+    ) -> Any:
+        """The writers' one path: ``request`` with ``method``, its answer decoded or ``None``.
+
+        ``post_json``, ``put_json`` and ``patch_json`` differ by their method alone.
+        """
         response = await self.request(
-            "POST", path, params=params, json=json, data=data, headers=headers, auth=auth
+            method, path, params=params, json=json, data=data, headers=headers, auth=auth
         )
         return _json_or_none(response, source=self.source, path=path)
 
@@ -813,8 +904,9 @@ def decode_json(
 ) -> Any:
     """Decode ``response``'s JSON body, raising ``ValidationError`` when it is not JSON.
 
-    What ``get_answer`` and ``post_json`` do after the request: a helper the client calls
-    itself, outside the lists (ADR-0059, decision 3).
+    What ``get_answer`` and the writers, ``post_json``, ``put_json`` and ``patch_json``, do
+    after the request: a helper the client calls itself, outside the lists (ADR-0059,
+    decision 3).
 
     Args:
         response: A response with its body read, e.g. from ``AsyncClient.get``.
@@ -842,7 +934,7 @@ def decode_json(
 
 
 def _json_or_none(response: httpx.Response, *, source: str, path: str) -> Any:
-    """``decode_json`` for ``post_json``'s answer, ``None`` when it has no body at all.
+    """``decode_json`` for a writer's answer, ``None`` when it has no body at all.
 
     A 204 has none, and an upstream may answer a write with an empty 200 or 202; a body
     of whitespace is a body, and not JSON.

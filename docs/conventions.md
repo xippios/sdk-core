@@ -1,6 +1,6 @@
 # xippios SDK family — conventions
 
-Version 1.31 · 2026-12-02 · applies to every `sdk-*` repository under
+Version 1.32 · 2026-12-04 · applies to every `sdk-*` repository under
 github.com/xippios, and to the host `xippios-mcp` where ADR-0026 binds it.
 Changes to this file require an ADR in `docs/adr/` and a PR against `sdk-core`. A
 convention that seems wrong is followed, and said in the pull request that meets it, until
@@ -783,9 +783,10 @@ and recorded in `meta.request`, as the caller gave it.
   backed by a fixture of that answer that a test passes to `classify` through
   `response_from_fixture` (ADR-0031, decision 2). Its endpoint
   wrappers then read through `get_answer()`, the one reader of JSON
-  (https://github.com/xippios/sdk-core/issues/479), a write wrapper through `post_json`,
-  which returns `None` for an answer with no body (ADR-0037, decision 7), or through
-  `request` for a DELETE, and none inspects status codes itself. A wrapper decodes a JSON
+  (https://github.com/xippios/sdk-core/issues/479), a write wrapper through the writer of
+  its method, `post_json`, `put_json` or `patch_json`, which returns `None` for an answer
+  with no body (ADR-0037, decision 7; ADR-0071, decision 1), or through `request` for a
+  DELETE, and none inspects status codes itself. A wrapper decodes a JSON
   answer through `get_answer` alone, since
   `decode_json` is the client's own (ADR-0059, decision 3), and a CSV file through
   `decode_csv` (below). The client returns no error answer: a recording takes one through
