@@ -36,8 +36,8 @@ src/xippios/core/
                         server bound to one tenant
   client/
     __init__.py         the client's public names
-    _core.py            AsyncClient and its one request path, get_answer, post_json, download,
-                        Answer, decode_csv
+    _core.py            AsyncClient and its one request path, get_answer, the writers post_json,
+                        put_json and patch_json, download, Answer, decode_csv
     auth.py             KeyAuth, the one key class, BearerToken, RenewingBearerAuth, EnvKeyAuth
     cache.py            MemoryCache, a lifetime per path prefix and a bound on its bytes
     config.py           ClientConfig, RetryPolicy, RateLimit
