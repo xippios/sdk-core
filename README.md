@@ -452,18 +452,21 @@ with a `retry_after` beyond `backoff_max` is raised after one attempt instead of
 retried into a spent quota; an `UpstreamError` for a 5xx leaves the retries as they are;
 any other error it returns, an `AuthError` say, ends them.
 
-`auth=` on `request`, `get`, `post_json`, `get_answer`, `download` and `record`
-overrides the client's credentials for one call: `None` sends none, for a keyless
-endpoint on the same host, and another `httpx.Auth` replaces them. `None` and the default
-share the cache; a call with an `httpx.Auth` of its own bypasses it, neither looked up nor
-stored.
+`auth=` on `request`, `get`, `post_json`, `put_json`, `patch_json`, `get_answer`,
+`download` and `record` overrides the client's credentials for one call: `None` sends none,
+for a keyless endpoint on the same host, and another `httpx.Auth` replaces them. `None` and
+the default share the cache; a call with an `httpx.Auth` of its own bypasses it, neither
+looked up nor stored.
 
-A write wrapper sends through `post_json`, which applies `classify`, the hooks and the
+A write wrapper sends through the writer of its method, `post_json`, `put_json` or
+`patch_json`, each of which takes the same arguments, applies `classify`, the hooks and the
 retry rule for a write as `request` does, never touches the cache, and decodes the answer,
 `None` for one with no body, and a DELETE goes through `request`:
 
 ```python
 draft = await client.post_json("/drafts", json={"message": {"raw": raw}})  # decoded JSON
+draft = await client.put_json(f"/drafts/{draft['id']}", json={"message": {"raw": raw}})
+label = await client.patch_json("/labels/l-1", json={"name": "First thing"})  # changed fields
 await client.request("DELETE", f"/drafts/{draft['id']}")  # a 204, raised if an error
 ```
 
@@ -558,9 +561,9 @@ exchange is the request's own, which the retry policy sends again where it would
 the exchange, a GET say. It reads the token answer
 and no other, so a `download` streams to its file, and the client sends its auth to the
 base URL's origin only. httpx keeps the token answer, and the refused answer before a
-resend, in the final response's `history` while that response lives; `get_answer`,
-`post_json` and the cache keep no response, and `send_once` and a download's refusal keep
-that history as statuses alone, with no body, header or request. The client counts each
+resend, in the final response's `history` while that response lives; `get_answer`, the
+writers `post_json`, `put_json` and `patch_json`, and the cache keep no response, and
+`send_once` and a download's refusal keep that history as statuses alone, with no body, header or request. The client counts each
 request that the flow hands to its transport, so the two refresh frames count each token
 request and resend, those of a call that an error ends and a refused login's among them.
 A login and the exchange of a refresh token are the two token requests it serves (ADR-0025).
