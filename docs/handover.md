@@ -217,17 +217,23 @@ nothing, so it has no part of its own here either: a source that sends no `PUT` 
 adopts nothing, its bound `~=0.5.0` admits the patch, and a source that adopts 0.5.0 once v0.5.2
 stands applies 1.32 and names it in its fragment. A source whose wrapper sends a `PUT` or a `PATCH`
 moves it onto `put_json` or `patch_json`, which needs 0.5.2 at least, and decodes its answer
-through neither `request` nor `decode_json` (§6).
+through neither `request` nor `decode_json` (§6). It then takes `core_version=0.5.2`, so
+`xippios-core~=0.5.2` and each of its extras likewise, the form `~=X.Y.Z` that §12 gives where
+patch Z shipped what the source adopts, still one minor (ADR-0039, decision 1): a source already
+on 0.5.0 raises its bound by §15's route (1) with its `uv.lock`, and one that moves a wrapper in
+its adoption of 0.5.0 names `~=0.5.2` in item 1 and in item 17's fragment.
 
 ### Every source
 
 - **Item 1, the core floor**: `core_version=0.5.0`, so `xippios-core~=0.5.0` and each of its
-  extras likewise, from PyPI, with `uv.lock` updated. A dependency on another source package or on
-  a publisher's shared package takes its minor on core 0.5.0, released first (§12; ADR-0021;
-  ADR-0065, decision 3). The environment then takes every extra, `uv sync --all-extras`: a
-  `uv sync` or a `uv run --exact` without `--all-extras` removes the extras, and
-  `uv run --isolated` builds an environment without them, so an isolated `pytest` run of a test
-  that imports an extra takes `--all-extras` too, while a plain `uv run` keeps what is installed.
+  extras likewise, or `core_version=0.5.2` and `~=0.5.2` for a source that moves a wrapper onto
+  `put_json` or `patch_json` (above), from PyPI, with `uv.lock` updated. A dependency on another
+  source package or on a publisher's shared package takes its minor on core 0.5.0, released
+  first (§12; ADR-0021; ADR-0065, decision 3). The environment then takes every extra,
+  `uv sync --all-extras`: a `uv sync` or a `uv run --exact` without `--all-extras` removes the
+  extras, and `uv run --isolated` builds an environment without them, so an isolated `pytest`
+  run of a test that imports an extra takes `--all-extras` too, while a plain `uv run` keeps what
+  is installed.
 - **Item 2, `copier update` to sdk-template 0.5.0**, which renders what the template's changelog
   lists for 0.5.0: among it, a rendered `mcp.py` holds no line that a source edits (ADR-0063,
   decision 7), `reference/README.md` takes the one header of its provenance table (ADR-0062), and
@@ -351,7 +357,8 @@ through neither `request` nor `decode_json` (§6).
       script frames, a shared package's kit of the snapshot frame say, keeps them out of its
       root's imports, so that a source's run time loads no frame, as `xippios.core` keeps
       `xippios.core.refresh` out of its own (ADR-0062, decision 1).
-  17. The adoption's `breaking` fragment names the core bound `~=0.5.0`, the template's tag
-      `v0.5.0` and conventions 1.30, 1.31 once v0.5.1 stands, or 1.32 once v0.5.2 stands, and each
-      change of the first list that the adoption brings to its callers has its entry among the
-      adoption's fragments (§15 item 9).
+  17. The adoption's `breaking` fragment names the core bound `~=0.5.0`, or `~=0.5.2` where the
+      source moves a wrapper onto `put_json` or `patch_json`, the template's tag `v0.5.0` and
+      conventions 1.30, 1.31 once v0.5.1 stands, or 1.32 once v0.5.2 stands, and each change of
+      the first list that the adoption brings to its callers has its entry among the adoption's
+      fragments (§15 item 9).
