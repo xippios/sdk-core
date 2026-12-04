@@ -1,6 +1,6 @@
 # ADR-0037: Client request hooks and a quota policy
 
-Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0015 · Amended 2026-11-21 by https://github.com/xippios/sdk-core/issues/364 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/479
+Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0015 · Amended 2026-11-21 by https://github.com/xippios/sdk-core/issues/364 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/479 · Decision 7 changed in part by ADR-0071 (2026-12-04)
 
 ## Context
 
@@ -204,3 +204,9 @@ the answer's path and a path of lifetime `0` not at all, which takes the place o
 goes through `request`, while decisions 1 and 6, the rest of decisions 2 to 5 and 7, and the
 consequences, but their clause on `cache_filter`, whose place a path's lifetime of `0` takes,
 stand as written.
+
+ADR-0071 (https://github.com/xippios/sdk-core/issues/663), decision 3, changes decision 7 in
+part: where the amendment above says that `post_json` alone decodes a write's answer,
+`post_json`, `put_json` and `patch_json` each decode the answer of their method, with
+`post_json`'s arguments and behaviour, and a DELETE still goes through `request`. The rest of
+decision 7, the other decisions and the amendments above stand as written.

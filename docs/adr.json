@@ -706,7 +706,9 @@
       "supersedes": [
         "ADR-0015"
       ],
-      "other": [],
+      "other": [
+        "Decision 7 changed in part by ADR-0071 (2026-12-04)"
+      ],
       "superseded_by": null
     },
     {
@@ -1344,6 +1346,20 @@
       "status": "Accepted",
       "date": "2026-11-24",
       "decided_by": "https://github.com/xippios/sdk-core/issues/561",
+      "amended": [],
+      "amends": [],
+      "supersedes": [],
+      "other": [],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0071",
+      "number": 71,
+      "title": "A JSON writer for PUT and one for PATCH beside post_json",
+      "path": "docs/adr/0071-a-json-writer-for-put-and-one-for-patch-beside-post-json.md",
+      "status": "Accepted",
+      "date": "2026-12-04",
+      "decided_by": "https://github.com/xippios/sdk-core/issues/663",
       "amended": [],
       "amends": [],
       "supersedes": [],
