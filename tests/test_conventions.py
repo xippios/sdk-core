@@ -1090,7 +1090,13 @@ AMENDED_BY_PUBLISHER = {
     ),
     "ADR-0021": ("its publisher's shared package", "the task layer", "decision 2 binds nothing"),
     "ADR-0025": (
-        "`xippios.core.google`",
+        # ADR-0065, decision 4: what binds names no real source or publisher, so the test finds
+        # the module that the amendment takes back by its places in the record, D-d and point
+        # (b), and by the reason, never by its import path
+        # (https://github.com/xippios/sdk-core/issues/667).
+        "the sentence of D-d",
+        "the account registry that point (b) of the amendment of 2026-11-18",
+        "core holds no code that knows one publisher",
         "taken back",
         "a shared package of their publisher",
         # https://github.com/xippios/sdk-core/issues/524: the record's last amendment carries
