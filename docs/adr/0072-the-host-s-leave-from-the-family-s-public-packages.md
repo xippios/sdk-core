@@ -69,6 +69,18 @@ record, so the change stands here and ADR-0026 points to it.
   and the rest of each record, ADR-0030's rule for any variable among it, stands as written.
   ADR-0026's decision 9 and ADR-0021's decision 4 except the host from the one-minor bound of
   conventions §12, which no longer binds it, and stand as written.
+- Three other records state a rule for the host's adoption or its versions, which decision 2
+  leaves to the host's own release procedure from its 0.5.0, so each such clause holds for the
+  host up to its 0.4, as ADR-0026's list of the conventions that bind the host does.
+  ADR-0043's decision 1 has the host's adoption entry name the two versions it has, the core
+  bound and the conventions' version, as §15 read it for the host up to conventions 1.32.
+  ADR-0068's decision 4 has §15 hold its reading for the host, in whose place §15 holds from
+  1.33 the one sentence that the host adopts a core release by its own procedure, which its list
+  does not judge. ADR-0039's decision 1 says that the host keeps its minors, citing part (e) of
+  ADR-0026's amendment of 2026-10-30, whose rule for the host's minors gives way to the host's
+  own release procedure (decision 5). The rest of each record, a source's adoption entry with
+  all three versions, §15 as the one list of an adoption's items and a source's one core minor,
+  stands as written.
 - No code, test or workflow of a source changes, and no source acts. The change refuses nothing
   that a source does, so the release that carries it is a patch before 1.0 (conventions §12).
 
