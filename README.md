@@ -1411,7 +1411,7 @@ A host that builds its servers itself, such as xippios-mcp, reads a source's too
 `tool_name(tool_set.source, fn)` for each `fn` of `tool_set.tasks`; a host's list of tools
 is `dataclasses.replace(tool_set, tasks=..., caps=...)`, checked as a new tool set; and the
 tool set's `read_only` and `loopback_only` say whether to hold its server to loopback as
-`main` does (ADR-0026, decision 5).
+`main` does (ADR-0063, decision 5).
 
 A source's own options go through `main`'s hooks, which its `tasks.py` declares as
 `mcp_add_options` and `mcp_apply_options`, so the command line is parsed once: `add_options`

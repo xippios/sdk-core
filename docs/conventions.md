@@ -1,7 +1,8 @@
 # xippios SDK family — conventions
 
-Version 1.32 · 2026-12-04 · applies to every `sdk-*` repository under
-github.com/xippios, and to the host `xippios-mcp` where ADR-0026 binds it.
+Version 1.33 · 2026-12-14 · applies to every `sdk-*` repository under
+github.com/xippios. The host `xippios-mcp` is no public package of the family and keeps its own
+rules, records and release procedure (ADR-0072, decisions 1 and 2).
 Changes to this file require an ADR in `docs/adr/` and a PR against `sdk-core`. A
 convention that seems wrong is followed, and said in the pull request that meets it, until
 its ADR and its change of this file land (ADR-0039, decision 9).
@@ -967,10 +968,7 @@ decision 2).
   `xippios-<source>-mcp-read` and `xippios-<source>-mcp-write`, with no alias for the
   old name; a read-only source keeps `xippios-<source>-mcp`. `server.name` is
   `xippios-<source>` for the read server and the write server alike, the name that `main`
-  builds the server with, whatever its entry point is called (ADR-0063, decision 7). A group
-  of the host xippios-mcp follows
-  the rule (`accounting-read`, `accounting-write`) and never mixes read and write tools;
-  the host refuses one that does at startup.
+  builds the server with, whatever its entry point is called (ADR-0063, decision 7).
 - A task that spends more than one request states in its tool's description, the text of its
   docstring before `Args:`, the most requests that one call can spend, retries counted, and one
   tool call over MCP sends at most about two dozen requests before the client's retries, as a
@@ -1599,16 +1597,8 @@ Two routes depart from the list (ADR-0039, decision 2, and its amendment of 2026
 - (2) **A dependency's minor whose new surface the dependent uses**: the adoption PR
   stays pure, and the use is the next PR (ADR-0021, amendment 2026-10-29).
 
-The host `xippios-mcp`, scaffolded by hand from the template's shared files (ADR-0026,
-decision 1), adopts a core minor in an adoption PR of its own without `copier update`,
-judged against items 1, 3, 4, 7, 8 and 9: item 1 raises the bound of `xippios-core` and of
-each of its extras, while its sources keep the `>=` floors of ADR-0026, decision 9, and
-item 9's fragment names the core bound and the conventions' version as they stand after the
-adoption, changed or not, and no template tag, since no template renders the host
-(https://github.com/xippios/sdk-core/issues/355; ADR-0043). Items 2, 5 and 6 have
-nothing to bind in it. The template changes that the new conventions version needs in the
-files it was scaffolded from are hand-applied and listed file by file in the PR
-description (ADR-0026, amendment 2026-11-18, point e).
+The host `xippios-mcp` adopts a core release by its own procedure, which this list does not
+judge (ADR-0072, decision 2).
 
 An adoption PR changes nothing else: no new endpoints, tasks or fixtures ride along. It
 may delete the fixtures, mounts and tests that the adoption itself makes dead, and
