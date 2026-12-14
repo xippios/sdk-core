@@ -22,7 +22,9 @@ can be quoted alone, citing its record, and the review checklist's item that jud
 the record too. A later edit that splits a rule or drops its citation fails here.
 """
 
+import ast
 import importlib.util
+import itertools
 import json
 import re
 from pathlib import Path
@@ -2198,3 +2200,80 @@ def test_the_record_of_the_host_s_leave_changes_four_decisions_of_adr_0026() -> 
     ):
         for word in ("bearer", "oauth", "proxy", "docker"):
             assert word not in words.lower(), f"{where} names {word!r}"
+
+
+# The check of the range from v0.5.2 found two citations that the host's leave left behind
+# (https://github.com/xippios/sdk-core/issues/697, https://github.com/xippios/sdk-core/issues/699).
+
+TOOL_SET_HOLD = "ADR-0063, decision 5"
+"""The tool set's record of the hold to loopback, which the README cites for a host's hold."""
+HOST_HOLD = "ADR-0026, decision 5"
+"""The host's record of its hold to loopback, which ADR-0072, decision 3, leaves to the host."""
+BINDING = (
+    "README.md",
+    "CLAUDE.md",
+    "docs/conventions.md",
+    "docs/review-checklist.md",
+    "docs/definition-of-done.md",
+    "docs/handover.md",
+)
+"""The documents that bind, beside the package under `src/`."""
+HOST_RULES = ("ADR-0043's decision 1", "ADR-0068's decision 4", "ADR-0039's decision 1")
+"""The records that state a rule for the host's adoption or its versions, which conventions 1.33
+no longer hold."""
+
+
+def attribute_doc(path: Path, name: str) -> str:
+    """The string after the annotated assignment of `name` at a module's top, on one line."""
+    body = ast.parse(path.read_text(encoding="utf-8")).body
+    for statement, following in itertools.pairwise(body):
+        if (
+            isinstance(statement, ast.AnnAssign)
+            and isinstance(statement.target, ast.Name)
+            and statement.target.id == name
+            and isinstance(following, ast.Expr)
+            and isinstance(following.value, ast.Constant)
+        ):
+            return flat(str(following.value.value))
+    raise AssertionError(f"{path.name} documents no {name}")
+
+
+def consequences(record: str) -> list[str]:
+    """The bullets of a record's `## Consequences`, each on one line."""
+    (path,) = (ROOT / "docs" / "adr").glob(f"{record.removeprefix('ADR-')}-*.md")
+    text = path.read_text(encoding="utf-8").split("## Consequences", 1)[1].split("\n## ", 1)[0]
+    return [flat(item) for item in re.split(r"^- ", text, flags=re.MULTILINE) if item.strip()]
+
+
+def test_loopback_hosts_cites_the_tool_set_s_record_for_a_host_s_hold_as_the_readme_does() -> None:
+    cli = ROOT / "src" / "xippios" / "core" / "mcp" / "cli.py"
+    doc = attribute_doc(cli, "LOOPBACK_HOSTS")
+    assert TOOL_SET_HOLD in doc, f"LOOPBACK_HOSTS: {doc!r} does not cite {TOOL_SET_HOLD!r}"
+    readme = flat((ROOT / "README.md").read_text(encoding="utf-8"))
+    twin = sentence(readme, "say whether to hold its server to loopback as `main` does")
+    assert TOOL_SET_HOLD in twin, f"the README: {twin!r} does not cite {TOOL_SET_HOLD!r}"
+    # No twin of the old citation is left in what binds; the records keep theirs, which ADR-0072's
+    # consequences read with its decision 3.
+    paths = [*sorted((ROOT / "src").rglob("*.py")), *(ROOT / name for name in BINDING)]
+    for path in paths:
+        text = flat(path.read_text(encoding="utf-8"))
+        assert HOST_HOLD not in text, f"{path.relative_to(ROOT)} still cites {HOST_HOLD!r}"
+
+
+def test_the_record_of_the_host_s_leave_names_three_records_of_the_host_s_adoption() -> None:
+    named = [item for item in consequences(LEAVE) if HOST_RULES[0] in item]
+    assert len(named) == 1, f"{LEAVE}'s consequences name {HOST_RULES[0]!r} in {len(named)} bullets"
+    (item,) = named
+    for name in (*HOST_RULES, "decision 2", "up to its 0.4", "stands as written"):
+        assert name in item, f"{LEAVE}'s consequences: {item!r} do not name {name!r}"
+    for record, what in zip(
+        HOST_RULES,
+        (
+            "the core bound and the conventions' version",
+            "adopts a core release by its own procedure",
+            "keeps its minors",
+        ),
+        strict=True,
+    ):
+        stated = sentence(item, record)
+        assert what in stated, f"{LEAVE} on {record}: {stated!r} does not say {what!r}"

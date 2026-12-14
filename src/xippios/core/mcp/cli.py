@@ -28,7 +28,7 @@ __all__ = ["LOOPBACK_HOSTS", "build_parser", "main"]
 LOOPBACK_HOSTS: tuple[str, ...] = ("127.0.0.1", "localhost", "::1")
 """The ``--host`` values a server held to loopback is served on over HTTP without
 ``--allow-remote``, one built from a tool set that writes or is ``loopback_only``; a host
-that serves such a tool set itself binds one of them too (ADR-0026, decision 5)."""
+that serves such a tool set itself binds one of them too (ADR-0063, decision 5)."""
 
 _ALLOW_REMOTE_HELP = (
     "serve a write server, or a read server held to loopback, beyond loopback; it carries "
