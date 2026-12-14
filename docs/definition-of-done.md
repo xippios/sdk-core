@@ -5,11 +5,8 @@ CI enforces the first block; the rest is checked in review (`docs/review-checkli
 The Adoption PR block is an adoption PR's alone (conventions §15), which is judged against
 it with the Enforced by CI and Process blocks and nothing else: the Code, Tests and Docs
 blocks do not apply to it. A release PR changes only the files of conventions §12, no
-code, test or fixture, so the Code and Tests blocks have nothing to judge in it. In the
-host `xippios-mcp`, a package that is no source (ADR-0026, decision 1), the Code and
-Tests blocks and the Docs block's lines on agent docstrings and `docs/upstream/` are
-written for a source and do not apply, and its adoption PR meets the items of conventions
-§15 that §15 names for the host (ADR-0026, amendment 2026-11-18, point e).
+code, test or fixture, so the Code and Tests blocks have nothing to judge in it. The host
+`xippios-mcp` keeps its own (ADR-0072, decision 2).
 
 ## Enforced by CI
 - [ ] `ruff check` and `ruff format --check` pass
@@ -41,11 +38,11 @@ written for a source and do not apply, and its adoption PR meets the items of co
 - [ ] if `docs/upstream/` was refreshed: `FETCHED.md` updated and the diff summarised in the PR
 
 ## Adoption PR (conventions §15)
-An adoption PR meets the items of conventions §15, its routes and its reading for the host,
-and the reviewer judges it against them with the Enforced by CI and Process blocks and
-nothing else: no new endpoints, tasks or fixtures ride along, and it deletes only the
-fixtures, mounts and tests the adoption itself makes dead (ADR-0039, decision 2). The items
-stand in §15 alone, and this file copies none of them (ADR-0068, decision 4).
+An adoption PR meets the items of conventions §15 and its routes, and the reviewer judges it
+against them with the Enforced by CI and Process blocks and nothing else: no new endpoints,
+tasks or fixtures ride along, and it deletes only the fixtures, mounts and tests the adoption
+itself makes dead (ADR-0039, decision 2). The items stand in §15 alone, and this file copies
+none of them (ADR-0068, decision 4).
 
 ## Process
 - [ ] commit messages follow Conventional Commits

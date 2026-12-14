@@ -4,7 +4,11 @@ Status: Accepted · Date: 2026-10-29 · Decided by Johannes on 2026-10-29 (D109,
 panel B's decisions 2 to 4 as amended; drafted by the family; decision 5's loopback rule
 the session's recommendation, queue row 296) · Amended 2026-11-18 by
 https://github.com/xippios/sdk-core/issues/240 ·
-Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/476
+Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/476 ·
+Decision 1 changed in part by ADR-0072 (2026-12-14) ·
+Decision 2 changed in part by ADR-0072 (2026-12-14) ·
+Decision 5 changed in part by ADR-0072 (2026-12-14) ·
+Decision 10 changed in part by ADR-0072 (2026-12-14)
 
 ## Context
 
@@ -306,3 +310,15 @@ imports nothing private of core and reads decision 5's write rule and hold to lo
 tool set's `read_only` and `loopback_only` once `is_write_server` and `is_loopback_only` leave,
 while the other decisions, points (b) and (e) and the amendment of 2026-10-30 stand as written,
 this amendment being the record's last, since a third one would be a new record.
+
+ADR-0072 (https://github.com/xippios/sdk-core/issues/692) changes decisions 1, 2, 5 and 10 in
+part: from its 0.5.0 the host is no public package of the family, with a private repository,
+nothing published to a registry and no image offered as a product (its decision 1), it keeps its
+own records and its own release procedure, which the family's conventions, review checklist and
+definition of done no longer bind (its decision 2), and how a request to it is authenticated and
+what stands in front of it are its own decisions, which its own records hold (its decision 3).
+Of the amendment of 2026-10-30, part (b) has nothing left to hold and part (e)'s rule for the
+host's minors gives way to the host's own release procedure, and of the amendment of 2026-11-18,
+point (e) gives way where it reads the review documents and conventions §15 for the host, its
+last sentence following ADR-0072's decision 3 (ADR-0072, decision 5). The rest of decisions 1, 2,
+5 and 10, the other decisions and the rest of the amendments above stand as written.

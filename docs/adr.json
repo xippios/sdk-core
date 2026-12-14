@@ -495,7 +495,12 @@
       ],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 1 changed in part by ADR-0072 (2026-12-14)",
+        "Decision 2 changed in part by ADR-0072 (2026-12-14)",
+        "Decision 5 changed in part by ADR-0072 (2026-12-14)",
+        "Decision 10 changed in part by ADR-0072 (2026-12-14)"
+      ],
       "superseded_by": null
     },
     {
@@ -1361,6 +1366,25 @@
       "date": "2026-12-04",
       "decided_by": "https://github.com/xippios/sdk-core/issues/663",
       "amended": [],
+      "amends": [],
+      "supersedes": [],
+      "other": [],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0072",
+      "number": 72,
+      "title": "The host's leave from the family's public packages",
+      "path": "docs/adr/0072-the-host-s-leave-from-the-family-s-public-packages.md",
+      "status": "Accepted",
+      "date": "2026-12-14",
+      "decided_by": "https://github.com/xippios/sdk-core/issues/692",
+      "amended": [
+        {
+          "date": "2026-12-14",
+          "by": "https://github.com/xippios/sdk-core/issues/696"
+        }
+      ],
       "amends": [],
       "supersedes": [],
       "other": [],

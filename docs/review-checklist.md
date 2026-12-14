@@ -1,11 +1,7 @@
 # Review checklist
 
-The checklist a reviewer applies to a PR in any `sdk-*` repository, and in the host
-`xippios-mcp`, a package that is no source (ADR-0026, decision 1). Items 1 to 4 and 16
-are written for a source's adapters, upstream names, error shapes, fixtures and wrappers,
-and do not apply to the host; item 12 judges its adoption PR against conventions §15's
-items for the host (ADR-0026, amendment 2026-11-18, point e). A review changes nothing in
-the repository it reviews.
+The checklist a reviewer applies to a PR in any `sdk-*` repository. The host `xippios-mcp`
+keeps its own (ADR-0072, decision 2). A review changes nothing in the repository it reviews.
 
 ## Before judging
 
@@ -23,9 +19,9 @@ the repository it reviews.
 
 ## Check, in this order
 
-1. **Layering** (ADR-0001; not the host's): the adapters register `tasks.__all__`, minus
+1. **Layering** (ADR-0001): the adapters register `tasks.__all__`, minus
    `BULK_TASKS` (ADR-0040), and hold no logic.
-2. **Fidelity** (ADR-0028, ADR-0060, ADR-0061; not the host's): upstream names and semantics,
+2. **Fidelity** (ADR-0028, ADR-0060, ADR-0061): upstream names and semantics,
    no cross-source normalisation; every parameter and default traceable to `docs/upstream/`, its
    hand-written `OBSERVED.md` included (conventions §3), or listed as an assumption in the
    description, but for a default page smaller than upstream's, which conventions §2 permits in
@@ -39,12 +35,12 @@ the repository it reviews.
    keeps its text beside it (ADR-0060). Each way of ADR-0061 holds as its section states it, the
    order of a source's arguments and the bound of its requests among the ways that no test holds
    (ADR-0061).
-3. **Errors** (not the host's): mapped through the taxonomy (conventions §5) and the
+3. **Errors**: mapped through the taxonomy (conventions §5) and the
    `classify` hook (§6); each shape `classify` maps is documented in `docs/upstream/` or
    recorded in a fixture that a test passes to it (ADR-0031, decision 2); a message names
    its request as §5 says, a refusal the package makes of the call as given and a decoder's
    subject naming none (ADR-0030, decision 4; ADR-0043).
-4. **Fixtures** (conventions §10; not the host's): recorded, never hand-written; scrubbed;
+4. **Fixtures** (conventions §10): recorded, never hand-written; scrubbed;
    free of key patterns and of production tenant names; the fixture files this PR adds or
    changes under 256 KiB, a file it only moves, its content unchanged, being neither, and
    a truncated one marked `truncated: true` (ADR-0040); a download fixture whose body is its
@@ -87,10 +83,9 @@ the repository it reviews.
     decisions 1, 2 and 4), or, in its ADR, for a piece that a maintainer's answer adds and
     decided with fewer than two consumers, that answer and the piece's one consumer or none
     (ADR-0059, amendment 2026-11-24).
-12. **Adoption PR** (conventions §15): judged against conventions §15's items, its routes
-    and its reading for the host, with the definition of done's Enforced by CI and Process
-    blocks, and nothing else; it deletes only what the adoption itself makes dead (ADR-0039,
-    decision 2). The items stand in §15 alone, and this checklist copies none of them
+12. **Adoption PR** (conventions §15): judged against conventions §15's items and its
+    routes, with the definition of done's Enforced by CI and Process blocks, and nothing
+    else; it deletes only what the adoption itself makes dead (ADR-0039, decision 2). The items stand in §15 alone, and this checklist copies none of them
     (ADR-0068, decision 4).
 13. **Release PR** (told by its title, `X.Y.Z Release` whole, or by the `release` label, as
     the organization's conventions check tells it; ADR-0070, decision 3): it changes only the
@@ -110,7 +105,7 @@ the repository it reviews.
     ADR amendment. The conventions version is raised once per core release, by the
     release's last change to the conventions; a change before it leaves the version line
     as it stands.
-16. **Wrapper and fixture names** (conventions §2, §10; not the host's): a new endpoint
+16. **Wrapper and fixture names** (conventions §2, §10): a new endpoint
     wrapper's module and function carry the upstream operation name by §2's rule, and its
     fixtures live under `tests/fixtures/<wrapper>/`, under `<service>_<wrapper>/` where
     two wrappers carry its name, or under the tasks that record its every exchange, where

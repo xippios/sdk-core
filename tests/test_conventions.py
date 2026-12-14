@@ -11,8 +11,9 @@ handover's section for the release, to which the review checklist and the defini
 point, ADR-0058's decision 2, what a core patch keeps compatible, ADR-0059's rule for code with
 one consumer, as the definition of done, the review checklist and §15 name it, the publisher's
 shared package of ADR-0065 in §7 and §12, ADR-0068's documents: one case per rule, no
-history and the adoption's items once, ADR-0069's failed release run in §12, and ADR-0070's
-release PR, told by its title once core's version leads its tag.
+history and the adoption's items once, ADR-0069's failed release run in §12, ADR-0070's
+release PR, told by its title once core's version leads its tag, and ADR-0072's host, which keeps
+its own.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -156,14 +157,6 @@ RULES = [
         "is `breaking` where the adoption brings a core minor",
         ("`changed` where it brings none", "https://github.com/xippios/sdk-core/issues/342"),
         id="s15-the-group-of-an-adoption-s-fragment",
-    ),
-    # §15, the host: item 9 read for a package that no template renders (sdk-core#355).
-    pytest.param(
-        15,
-        "item 9's fragment names the core bound and the conventions' version as they stand after "
-        "the adoption, changed or not",
-        ("no template", "https://github.com/xippios/sdk-core/issues/355"),
-        id="s15-the-versions-of-the-host-s-entry",
     ),
 ]
 
@@ -367,7 +360,6 @@ ADOPTION_ITEMS = (
     "the changes that a source's callers see",
     "`breaking` where",
     "`copier update --vcs-ref=:current:`",
-    "items 1, 3, 4, 7, 8 and 9",
     "`placeholder_api_key`",
     "core floor raised",
 )
@@ -2110,3 +2102,99 @@ def test_section_14_s_opening_points_to_the_third_sentence_s_exception() -> None
     # The six sentences stand word for word as the record has them, so the opening holds the link.
     opening = section(14).split(" 1. ")[0]
     assert "§3 that of the third sentence with its one exception" in opening, f"§14: {opening!r}"
+
+
+# The host leaves the family's public packages, so the conventions, the review checklist and the
+# definition of done bind the `sdk-*` repositories and say once that the host keeps its own
+# (ADR-0072; https://github.com/xippios/sdk-core/issues/692), and the record names no way to the
+# host, whose access is its own (https://github.com/xippios/sdk-core/issues/696).
+
+LEAVE = "ADR-0072"
+LEAVE_QUESTION = "https://github.com/xippios/sdk-core/issues/692"
+ACCESS_QUESTION = "https://github.com/xippios/sdk-core/issues/696"
+"""The maintainer's answer that the record changes ADR-0026's decision 10 too and names no way of
+authentication, which amends the record."""
+HOST_RECORD = "ADR-0026"
+HOST = "host `xippios-mcp`"
+BOUND_BY_THE_FAMILY = (
+    "where ADR-0026 binds it",
+    "A group of the host",
+    "not the host's",
+    "for the host",
+    "ADR-0026, decision 1)",
+    "ADR-0026, amendment 2026-11-18, point e",
+)
+"""The words by which a document bound the host, gone with ADR-0072, decision 2."""
+
+
+def test_the_conventions_bind_the_sdk_repositories_and_say_that_the_host_keeps_its_own() -> None:
+    text = flat(CONVENTIONS.read_text(encoding="utf-8"))
+    head = text.split(" ## 1. ", 1)[0]
+    assert head.startswith("# xippios SDK family — conventions Version 1.33 · "), head[:60]
+    scope = sentence(head, "applies to every `sdk-*` repository under github.com/xippios")
+    assert "host" not in scope, f"the version line binds the host: {scope!r}"
+    own = sentence(head, f"The {HOST}")
+    for name in (
+        "is no public package of the family",
+        "keeps its own",
+        f"{LEAVE}, decisions 1 and 2",
+    ):
+        assert name in own, f"the header: {own!r} does not name {name!r}"
+    adoption = sentence(section(15), f"The {HOST}")
+    for name in ("adopts a core release by its own procedure", f"{LEAVE}, decision 2"):
+        assert name in adoption, f"§15: {adoption!r} does not name {name!r}"
+    for words in BOUND_BY_THE_FAMILY:
+        assert words not in text, f"the conventions still bind the host: {words!r}"
+
+
+@pytest.mark.parametrize("path", [CHECKLIST, DONE], ids=lambda path: path.name)
+def test_the_review_documents_say_that_the_host_keeps_its_own(path: Path) -> None:
+    text = flat(path.read_text(encoding="utf-8"))
+    own = sentence(text, f"The {HOST} keeps its own")
+    assert f"{LEAVE}, decision 2" in own, f"{path.name}: {own!r}"
+    for words in BOUND_BY_THE_FAMILY:
+        assert words not in text, f"{path.name} still binds the host: {words!r}"
+
+
+def test_the_record_of_the_host_s_leave_changes_four_decisions_of_adr_0026() -> None:
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[LEAVE]["decided_by"] == LEAVE_QUESTION
+    assert records[LEAVE]["amended"] == [{"date": "2026-12-14", "by": ACCESS_QUESTION}]
+    (amendment,) = amendments(LEAVE, "2026-12-14")
+    assert amendment.startswith(f"Amended 2026-12-14 by {ACCESS_QUESTION}:"), amendment[:60]
+    for name in (
+        "decision 10",
+        "names no way of authentication",
+        "decision 3 rests on that answer",
+    ):
+        assert name in amendment, f"{LEAVE}'s amendment does not name {name!r}"
+    assert records[HOST_RECORD]["other"] == [
+        f"Decision {number} changed in part by {LEAVE} (2026-12-14)" for number in (1, 2, 5, 10)
+    ]
+    assert len(records[HOST_RECORD]["amended"]) == 2, "the host's record keeps its two amendments"
+    held = decisions(LEAVE)
+    assert sorted(held) == [1, 2, 3, 4, 5], f"{LEAVE} holds five decisions"
+    names = {
+        1: ("is private", "publishes nothing to a registry", "no image as a product", "decision 2"),
+        2: ("its own release procedure", "definition of done no longer bind it"),
+        3: ("is authenticated", "what stands in front of", "decision 5", "decision 10"),
+        4: ("builds on sdk-core and the sources as released", "ADR-0063, decision 4"),
+        5: ("part (b) has nothing left to hold", "part (e)'s rule", "point (e) gives way"),
+    }
+    for number, expected in names.items():
+        for name in expected:
+            assert name in held[number], f"{LEAVE}, decision {number}: no {name!r}"
+    pointer = amendments(HOST_RECORD, "2026-11-18")[-1]  # after the amendment of 2026-11-24
+    assert pointer.startswith(f"{LEAVE} ({LEAVE_QUESTION}) changes decisions 1, 2, 5 and 10"), (
+        pointer[:60]
+    )
+    assert pointer.endswith("the rest of the amendments above stand as written."), pointer[-60:]
+    # The record says where the host's access is decided and names no way to it, and the pointer
+    # neither (https://github.com/xippios/sdk-core/issues/696).
+    (path,) = (ROOT / "docs" / "adr").glob(f"{LEAVE.removeprefix('ADR-')}-*.md")
+    for where, words in (
+        ("the record", path.read_text(encoding="utf-8")),
+        ("the pointer", pointer),
+    ):
+        for word in ("bearer", "oauth", "proxy", "docker"):
+            assert word not in words.lower(), f"{where} names {word!r}"
