@@ -163,7 +163,7 @@ class UpstreamModel(BaseModel):
         with each field under the name upstream gives it: its ``serialization_alias``
         when set, else its ``validation_alias`` when that is a string, else the first
         choice of an ``AliasChoices`` when that is a string, else the field's own name.
-        ``Field(alias="seriesId")`` sets the first two, so ``series_id`` comes back as
+        With ``Field(validation_alias="seriesId")``, ``series_id`` comes back as
         ``"seriesId"``. A nested ``UpstreamModel``, alone or in a list or tuple, is
         dumped the same way; one inside a mapping keeps the field names
         ``model_dump`` gives it. A computed field is the package's, not upstream's, and
@@ -173,8 +173,8 @@ class UpstreamModel(BaseModel):
         by alias or by name: a field with a ``serialization_alias`` and no validation
         alias of the same name writes a key the model cannot read back:
         ``PackagedList.parse`` refuses the record, or the field takes its default. A
-        model whose records are packaged names the upstream field with
-        ``Field(alias=...)`` or a ``validation_alias``.
+        model whose records are packaged names the upstream field as every model does,
+        with ``Field(validation_alias=...)`` alone.
 
         Returns:
             E.g. ``{"seriesId": "RAINFALL", "value": 177.3}``.
