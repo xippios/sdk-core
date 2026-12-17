@@ -1,7 +1,9 @@
-"""The README's install commands, which the package index shows on the package's page.
+"""The README's install commands and its examples, which the package index shows.
 
-They name one core minor, the requirement that a source takes (conventions §12), and they went
-stale at 0.5.0 without a failing check (https://github.com/xippios/sdk-core/issues/712).
+The install commands name one core minor, the requirement that a source takes (conventions
+§12), and they went stale at 0.5.0 without a failing check
+(https://github.com/xippios/sdk-core/issues/712). The examples are what a source's author copies
+first, so a field's spelling upstream stands in them as conventions §3 ask.
 """
 
 import re
@@ -30,3 +32,10 @@ def test_each_install_command_names_the_minor_of_the_package(extra: str) -> None
 
 def test_the_install_section_names_no_other_requirement() -> None:
     assert re.findall(r"~=[\d.]*\d", INSTALL) == [minor()] * 5
+
+
+def test_no_example_declares_a_field_by_the_alias_that_the_conventions_rule_out() -> None:
+    # conventions §3: `Field(validation_alias=...)`, never `Field(alias=...)`
+    # (https://github.com/xippios/sdk-core/issues/717)
+    spellings = set(re.findall(r"Field\([^)]*?\b(\w*alias)=", README))
+    assert spellings == {"validation_alias"}

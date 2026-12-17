@@ -5,12 +5,14 @@ for the first request does, and the double keeps the ``Cookie`` header of each r
 arrived. A cookie that an answer set goes with no later request: not the next call's, not a
 retry's, not one of an auth's own flow and not one on another event loop's pool. A ``Cookie``
 header that the caller names is sent as it stands, and ``response.cookies`` still shows what
-an answer set.
+an answer set. A cookie that carries a credential goes by an ``httpx.Auth``, to the base URL's
+origin alone.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Generator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -183,3 +185,35 @@ async def test_a_cookie_that_the_caller_names_is_sent_as_it_stands(where: str) -
         expected = [None, "consent=made-up", None]
     await client.aclose()
     assert upstream.cookies == expected
+
+
+class SessionAuth(httpx.Auth):
+    """The session's cookie of a source whose upstream answers by one, sent as a credential."""
+
+    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response]:
+        request.headers["Cookie"] = "session=made-up"
+        yield request
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("changes", "elsewhere"),
+    [
+        pytest.param({"auth": SessionAuth()}, None, id="an auth's"),
+        pytest.param(
+            {"headers": {"Cookie": "session=made-up"}}, "session=made-up", id="a header's"
+        ),
+    ],
+)
+async def test_only_an_auth_keeps_a_cookie_to_the_base_url_s_origin(
+    changes: dict[str, Any], elsewhere: str | None
+) -> None:
+    """Why a cookie that carries a credential goes by an auth: the client sends its auth to the
+    base URL's origin alone, and a header of its configuration to every origin
+    (https://github.com/xippios/sdk-core/issues/715)."""
+    upstream = SetsCookies()
+    client = make_client(upstream, **changes)
+    await client.request("GET", "/things")
+    await client.request("GET", "https://files.example.test/things.csv")
+    await client.aclose()
+    assert upstream.cookies == ["session=made-up", elsewhere]
