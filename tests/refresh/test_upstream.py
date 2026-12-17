@@ -998,6 +998,24 @@ def test_a_redirect_on_the_page_s_host_is_followed_and_counted(
     assert len(site.asked(f"{BASE}/loop.html")) == 11
 
 
+def test_a_redirect_that_sets_a_cookie_is_followed_without_it(site: Site, out: Path) -> None:
+    """The frame follows a redirect on the page's host through core's client, which keeps no
+    cookie (https://github.com/xippios/sdk-core/issues/705): the hop goes without the cookie
+    that its redirect set, and the run's next page without any that an answer set."""
+    site.routes[f"{BASE}/old.html"] = (
+        302,
+        {"Location": "/guide.html", "Set-Cookie": "visited=made-up; Path=/"},
+        b"",
+    )
+    site.page("guide.html", "<p>Guide</p>", {"Set-Cookie": "seen=made-up; Path=/"})
+    faq = site.page("faq.html", "<p>FAQ</p>")
+    snapshot = declare(
+        out, Page(f"{BASE}/old.html", "pages/guide.html"), Page(faq, "pages/faq.html")
+    )
+    assert go(snapshot) == 0
+    assert [request.headers.get("cookie") for request in site.requests] == [None, None, None]
+
+
 def test_a_3xx_without_a_redirect_location_is_the_page_s_own_answer(site: Site, out: Path) -> None:
     """Finding 1 of the review of https://github.com/xippios/sdk-core/pull/536: only a 301,
     302, 303, 307 or 308 with a ``Location`` is a redirect that the frame notes and may follow.
