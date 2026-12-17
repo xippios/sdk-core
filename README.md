@@ -490,6 +490,14 @@ send credentials there passes an `httpx.Auth` of its own. Every request the clie
 says where they go, for the hooks, in its extensions: `xippios_auth` is `"client"`,
 `"none"` or `"own"`, and `xippios_origin` is `"base"` or `"other"`.
 
+The client keeps no cookie. A cookie that an answer sets goes with no later request, a
+retry's and one of an auth's flow included, on any event loop's pool, so an upstream answers
+each request by the credentials it carries and never from a session that an earlier answer
+opened, however long the process runs; `response.cookies` still shows what the answer set. A
+source whose upstream needs a cookie names it as a header, in the client's
+`ClientConfig(headers={"Cookie": ...})` or in one call's `headers=`, and the request carries
+it as it stands (https://github.com/xippios/sdk-core/issues/705).
+
 ## A login or a refresh token: the renewing bearer
 
 An upstream that issues a short-lived bearer for a long-lived credential, a login or an
