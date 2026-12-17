@@ -10,13 +10,13 @@ under Documents, hold the rules that a source is held to.
 ## Install
 
 ```bash
-uv add "xippios-core~=0.4.1"            # client, models, errors, reference, pagination
-uv add "xippios-core[mcp]~=0.4.1"       # + MCP server helpers (official mcp SDK 2.x)
-uv add "xippios-core[http]~=0.4.1"      # + FastAPI router helpers
-uv add "xippios-core[testing]~=0.4.1"   # + pytest plugin, respx replay, fixture recording
+uv add "xippios-core~=0.5.0"            # client, models, errors, reference, pagination
+uv add "xippios-core[mcp]~=0.5.0"       # + MCP server helpers (official mcp SDK 2.x)
+uv add "xippios-core[http]~=0.5.0"      # + FastAPI router helpers
+uv add "xippios-core[testing]~=0.5.0"   # + pytest plugin, respx replay, fixture recording
 ```
 
-Python 3.12 or later. A source package depends on one core minor, `~=0.4.1` from the patch
+Python 3.12 or later. A source package depends on one core minor, `~=0.5.0` from the patch
 that ships what it uses, and each extra likewise (conventions §12).
 [CHANGELOG.md](https://github.com/xippios/sdk-core/blob/main/CHANGELOG.md) lists what
 changed in each release, and a change's entry waits under
