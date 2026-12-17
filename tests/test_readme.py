@@ -35,7 +35,15 @@ def test_the_install_section_names_no_other_requirement() -> None:
 
 
 def test_no_example_declares_a_field_by_the_alias_that_the_conventions_rule_out() -> None:
-    # conventions §3: `Field(validation_alias=...)`, never `Field(alias=...)`
-    # (https://github.com/xippios/sdk-core/issues/717)
-    spellings = set(re.findall(r"Field\([^)]*?\b(\w*alias)=", README))
-    assert spellings == {"validation_alias"}
+    """Conventions §3: `Field(validation_alias=...)`, never `Field(alias=...)`, in the README and
+    in every docstring of `src/` (https://github.com/xippios/sdk-core/issues/717,
+    https://github.com/xippios/sdk-core/issues/720)."""
+    texts = {"README.md": README}
+    for path in sorted((ROOT / "src").rglob("*.py")):
+        texts[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
+    spellings = {
+        name: set(re.findall(r"Field\([^)]*?\b(\w*alias)=", text)) for name, text in texts.items()
+    }
+    assert spellings["README.md"] == {"validation_alias"}, "the pattern finds the examples"
+    others = {name: spelled - {"validation_alias"} for name, spelled in spellings.items()}
+    assert {name: other for name, other in others.items() if other} == {}
