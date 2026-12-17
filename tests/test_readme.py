@@ -37,5 +37,5 @@ def test_the_install_section_names_no_other_requirement() -> None:
 def test_no_example_declares_a_field_by_the_alias_that_the_conventions_rule_out() -> None:
     # conventions §3: `Field(validation_alias=...)`, never `Field(alias=...)`
     # (https://github.com/xippios/sdk-core/issues/717)
-    spellings = set(re.findall(r"Field\((\w*alias)=", README))
+    spellings = set(re.findall(r"Field\([^)]*?\b(\w*alias)=", README))
     assert spellings == {"validation_alias"}
