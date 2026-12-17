@@ -15,6 +15,7 @@ import weakref
 from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path, PurePath
 from typing import IO, Any, Final, cast, final, overload
 
@@ -133,6 +134,14 @@ class AsyncClient:
     marked ``"none"`` or ``"other"``, and a ``classify`` can leave an answer marked
     ``"other"`` to core's status mapping.
 
+    It keeps no cookie: a cookie that an answer sets goes with no later request of any pool,
+    a retry's and one of an auth's flow included, so an upstream answers each request by the
+    credentials it carries and never from a session that an earlier answer opened. The
+    answer's ``response.cookies`` still shows what it set. A ``Cookie`` header that the
+    caller names, in ``config.headers`` or in one call's ``headers``, is sent as it stands,
+    so a source whose upstream needs a cookie names it there
+    (https://github.com/xippios/sdk-core/issues/705).
+
     Args:
         config: Base URL, read timeout, retry policy, rate limit, cache and headers.
         auth: An ``httpx.Auth`` adding credentials, e.g. a query key or basic auth.
@@ -180,6 +189,9 @@ class AsyncClient:
                     auth=self._auth,
                     transport=self._transport,
                     event_hooks={"request": [self._count]},
+                    # A jar whose policy allows no domain keeps no cookie that an answer
+                    # sets, so no request this pool builds carries one.
+                    cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
                 )
                 self._pools[loop] = pool
             return pool
