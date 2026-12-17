@@ -137,10 +137,11 @@ class AsyncClient:
     It keeps no cookie: a cookie that an answer sets goes with no later request of any pool,
     a retry's and one of an auth's flow included, so an upstream answers each request by the
     credentials it carries and never from a session that an earlier answer opened. The
-    answer's ``response.cookies`` still shows what it set. A ``Cookie`` header that the
-    caller names, in ``config.headers`` or in one call's ``headers``, is sent as it stands,
-    so a source whose upstream needs a cookie names it there
-    (https://github.com/xippios/sdk-core/issues/705).
+    answer's ``response.cookies`` still shows what it set. A source whose upstream needs a
+    cookie sends it itself: one that carries a session or another credential by an
+    ``httpx.Auth`` that writes the ``Cookie`` header, which goes to the base URL's origin
+    only, and one that carries none as a header, in ``config.headers``, which go to every
+    origin, or in one call's ``headers`` (https://github.com/xippios/sdk-core/issues/705).
 
     Args:
         config: Base URL, read timeout, retry policy, rate limit, cache and headers.
