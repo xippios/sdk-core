@@ -12,8 +12,9 @@ point, ADR-0058's decision 2, what a core patch keeps compatible, ADR-0059's rul
 one consumer, as the definition of done, the review checklist and §15 name it, the publisher's
 shared package of ADR-0065 in §7 and §12, ADR-0068's documents: one case per rule, no
 history and the adoption's items once, ADR-0069's failed release run in §12, ADR-0070's
-release PR, told by its title once core's version leads its tag, and ADR-0072's host, which keeps
-its own.
+release PR, told by its title once core's version leads its tag, ADR-0072's host, which keeps
+its own, and ADR-0073's parts of one answer that a package cuts itself, a field on request and the
+text of an HTML part.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -625,8 +626,13 @@ BOUNDARY_RULES = [
     ),
     pytest.param(
         8,
-        "The cut of an answer over MCP is the one choice made for the caller",
-        ("changes no value", "ADR-0060, decision 4"),
+        "the cut of an answer over MCP is the one choice made for the caller",
+        (
+            "Beside a task's own cut of a long value by its `start` and `limit`",
+            "changes no value",
+            "ADR-0060, decision 4",
+            "ADR-0073, decision 3",
+        ),
         id="s8-the-cut",
     ),
     pytest.param(
@@ -648,9 +654,19 @@ WAYS_RULES = [
     ),
     pytest.param(
         1,
-        "An argument that upstream does not take is one of five words",
-        ("`dest`", "`confirm` last", "ADR-0061, decision 4"),
-        id="s1-five-words",
+        "An argument that upstream does not take is one of seven words",
+        (
+            "`dest` for a download's path",
+            "`start` and `limit` for a part of one answer that the package cuts itself",
+            "a slice of the rows of one record or of the characters of one text",
+            "counted from 0 as §4 counts offset paging",
+            "`include_<field>`, a `bool` that is `False` by default, for a field of the answer "
+            "that the package leaves out unless asked",
+            "`confirm` last",
+            "ADR-0061, decision 4",
+            "ADR-0073, decision 1",
+        ),
+        id="s1-seven-words",
     ),
     pytest.param(
         2,
@@ -2135,7 +2151,7 @@ BOUND_BY_THE_FAMILY = (
 def test_the_conventions_bind_the_sdk_repositories_and_say_that_the_host_keeps_its_own() -> None:
     text = flat(CONVENTIONS.read_text(encoding="utf-8"))
     head = text.split(" ## 1. ", 1)[0]
-    assert head.startswith("# xippios SDK family — conventions Version 1.33 · "), head[:60]
+    assert head.startswith("# xippios SDK family — conventions Version 1.34 · "), head[:60]
     scope = sentence(head, "applies to every `sdk-*` repository under github.com/xippios")
     assert "host" not in scope, f"the version line binds the host: {scope!r}"
     own = sentence(head, f"The {HOST}")
@@ -2280,3 +2296,184 @@ def test_the_record_of_the_host_s_leave_names_three_records_of_the_host_s_adopti
     ):
         stated = sentence(item, record)
         assert what in stated, f"{LEAVE} on {record}: {stated!r} does not say {what!r}"
+
+
+# A package's own parts of one answer, a field on request and the text of an HTML part: ADR-0073
+# states the four wordings of https://github.com/xippios/sdk-core/issues/727 and changes ADR-0061,
+# decision 4, ADR-0060, decision 4, and the decoded view of ADR-0025 in part
+# (https://github.com/xippios/sdk-core/issues/726).
+
+PARTS = "ADR-0073"
+PARTS_QUESTION = "https://github.com/xippios/sdk-core/issues/727"
+PARTS_DATE = "2026-12-19"
+REFUSAL_OF_START = "pages upstream or answers a part of one answer itself"
+"""What a task that takes `start` does, which the refusal of its paged cap names: either."""
+
+PARTS_RULES = [
+    pytest.param(
+        3,
+        "A MIME message's decoded view is a projection by role",
+        (
+            "decoding the MIME tree is parsing a value",
+            "`text`, the first `text/plain` part, else the text of the first `text/html` part "
+            "with its tags dropped",
+            "`text_from`, the media type of the part that `text` was read from",
+            "the faithful tree stays on the wrapper",
+            "ADR-0025",
+            "ADR-0073, decision 4",
+        ),
+        id="s3-the-decoded-view",
+    ),
+    pytest.param(
+        8,
+        "A task may cut a long value of one answer for every caller",
+        (
+            "a Python caller among them",
+            "by its own `start` and `limit` (§1) alone",
+            "gives in its note the value's length and the `start` to resume with",
+            "the cut changes no other value",
+            "the parts read in turn give the whole value",
+            "ADR-0073, decision 3",
+        ),
+        id="s8-a-task-s-own-cut",
+    ),
+    pytest.param(
+        8,
+        "A package's own `start` and `limit` (§1) are no paged cap",
+        (
+            "each part that they pick is one run of the task",
+            "sends upstream what the first part sent",
+            "the tool's description states what one part spends",
+            "ADR-0073, decision 2",
+        ),
+        id="s8-a-part-is-one-run",
+    ),
+    pytest.param(
+        8,
+        "A tool set refuses a paged cap when it is built for a task that takes `start`",
+        (
+            REFUSAL_OF_START,
+            "keeps its `resume with start=` note",
+            "a parameter named `offset`, which the adapter's would shadow",
+            "ADR-0063, decision 3",
+            "ADR-0073, decision 2",
+        ),
+        id="s8-the-refusal-for-start",
+    ),
+]
+
+
+@pytest.mark.parametrize(("number", "phrase", "names"), PARTS_RULES)
+def test_each_rule_of_a_package_s_own_parts_is_one_sentence_that_cites_adr_0073(
+    number: int, phrase: str, names: tuple[str, ...]
+) -> None:
+    rule = sentence(section(number), phrase)
+    for name in names:
+        assert name in rule, f"§{number}: {rule!r} does not name {name!r}"
+
+
+def test_section_8_states_a_part_beside_the_paged_cap_and_the_cut_over_mcp() -> None:
+    # Each part sits beside the rule that it is no case of: one run beside the paged cap of
+    # ADR-0061, decision 9, and a task's own cut after the cut over MCP of ADR-0060, decision 4.
+    text = section(8)
+    paged = sentence(text, "A source pages a tool only where a second run of its task costs")
+    run = sentence(text, "A package's own `start` and `limit` (§1) are no paged cap")
+    refusal = sentence(text, "A tool set refuses a paged cap when it is built for a task")
+    assert text.index(paged) < text.index(run) < text.index(refusal)
+    cut = sentence(text, "the cut of an answer over MCP is the one choice made for the caller")
+    own = sentence(text, "A task may cut a long value of one answer for every caller")
+    assert text.index(cut) < text.index(own)
+    assert "pages upstream itself" not in text, "§8 names one kind of a task that takes `start`"
+
+
+def test_section_14_s_opening_points_to_the_fourth_sentence_s_exception() -> None:
+    # §14 holds ADR-0060's six sentences word for word, so its opening says where the cut that
+    # ADR-0073 sets beside the fourth sentence's cut over MCP stands.
+    opening = section(14).split(" 1. ")[0]
+    for name in (
+        "§3 that of the third sentence with its one exception",
+        "§8 that of the fourth with the cut of a long value by a task's own `start` and `limit`",
+        "ADR-0073, decision 3",
+    ):
+        assert name in opening, f"§14: {opening!r} does not name {name!r}"
+
+
+def last_paragraph(record: str) -> str:
+    """The last paragraph of a record under `docs/adr/`, on one line."""
+    (path,) = (ROOT / "docs" / "adr").glob(f"{record.removeprefix('ADR-')}-*.md")
+    paragraphs = [p for p in path.read_text(encoding="utf-8").split("\n\n") if p.strip()]
+    return flat(paragraphs[-1])
+
+
+def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> None:
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[PARTS]["decided_by"] == PARTS_QUESTION
+    assert records[PARTS]["amended"] == []
+    held = decisions(PARTS)
+    assert sorted(held) == [1, 2, 3, 4], f"{PARTS} holds four decisions"
+    names = {
+        1: ("one of seven words", "`include_<field>`", "changes ADR-0061, decision 4", "part 1"),
+        2: ("no paged cap", "one run of the task", "what one part spends", "part 2"),
+        3: ("a Python caller among them", "changes ADR-0060, decision 4, in part", "part 3"),
+        4: ("else the text of the first `text/html` part", "`text_from`", "part 4"),
+    }
+    for number, expected in names.items():
+        for name in expected:
+            assert name in held[number], f"{PARTS}, decision {number}: no {name!r}"
+    # Each changed record names the record in its status and points to it in its last paragraph;
+    # ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 takes none.
+    for record, decision, amended, what in (
+        (WAYS, 4, 0, "one of seven words"),
+        (BOUNDARY, 4, 2, "beside the cut of an answer over MCP"),
+        ("ADR-0025", 5, 2, "the decoded view, the fifth head of the decision"),
+    ):
+        assert records[record]["other"] == [
+            f"Decision {decision} changed in part by {PARTS} ({PARTS_DATE})"
+        ], record
+        assert len(records[record]["amended"]) == amended, f"{record} keeps its amendments"
+        pointer = last_paragraph(record)
+        assert pointer.startswith(f"{PARTS} ({PARTS_QUESTION})"), f"{record}: {pointer[:60]!r}"
+        assert what in pointer, f"{record}'s pointer does not say {what!r}"
+        assert pointer.endswith("stand as written."), f"{record}: {pointer[-60:]!r}"
+
+
+def test_the_tool_set_and_the_readme_word_the_refusal_for_start_as_section_8_does() -> None:
+    # The refusal of a paged cap for a task that takes `start` stands, worded for a task that
+    # pages upstream and for one that answers a part of one answer itself (ADR-0073, decision 2).
+    from xippios.core.mcp import ToolSet
+    from xippios.core.mcp.toolset import _paged_problem
+
+    raises = flat((ToolSet.__doc__ or "").split("Raises:", 1)[1]).replace("``", "`")
+    problem = flat(_paged_problem.__doc__ or "").replace("``", "`")
+    readme = flat((ROOT / "README.md").read_text(encoding="utf-8"))
+    refusal = sentence(readme, "A tool set refuses a paged cap when it is built, with")
+    for name, text in (
+        ("ToolSet's Raises", raises),
+        ("_paged_problem's docstring", problem),
+        ("the README", refusal),
+    ):
+        assert REFUSAL_OF_START in text, f"{name} does not say {REFUSAL_OF_START!r}"
+        assert PARTS in text, f"{name} does not cite {PARTS}"
+    paths = [*sorted((ROOT / "src").rglob("*.py")), ROOT / "README.md"]
+    for path in paths:
+        text = flat(path.read_text(encoding="utf-8")).replace("``", "`")
+        assert "pages upstream itself" not in text, f"{path.relative_to(ROOT)} names one kind"
+
+
+def test_the_handover_names_conventions_1_34_and_core_0_5_5_s_paragraph() -> None:
+    text = flat((ROOT / "docs" / "handover.md").read_text(encoding="utf-8"))
+    applies = sentence(text, "the conventions that the source then applies read 1.30")
+    assert "or 1.34 once v0.5.5 stands" in applies, applies
+    fragment = sentence(text, "The adoption's `breaking` fragment names the core bound")
+    assert "or 1.34 once v0.5.5 stands" in fragment, fragment
+    start = text.index("Core 0.5.5, a patch,")
+    paragraph = text[start : text.index(" ### Every source", start)]
+    for name in (
+        "raises the conventions to 1.34",
+        "`start` and `limit` for a part of one answer",
+        "`include_<field>`",
+        "`text_from`",
+        PARTS,
+        "applies 1.34 and names it in its fragment",
+    ):
+        assert name in paragraph, f"the handover's paragraph on 0.5.5 does not name {name!r}"
