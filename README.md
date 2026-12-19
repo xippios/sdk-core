@@ -1379,12 +1379,12 @@ first: on a multi-tenant source the tenant's own, on a key that several packages
 key's, and on a metered upstream the bill, so a source counts a continuation there as one
 more call at that price. Rows can change between two runs, so a continuation of a live list
 can repeat or skip a row. A tool set refuses a paged cap when it is built, with
-`ValueError` naming the tool, for a task that takes `start`, which pages upstream itself and
-keeps its `resume with start=` note, for a task that takes a parameter `offset` itself and
-for every task of a write tool set, since a continuation would run a confirmed write again
-(ADR-0063, decision 3); a write task may keep its last rows, `ResultCap(keep="last")` alone,
-which runs it once. A tool without `paged=True` declares no `offset`, and its notes read as
-before.
+`ValueError` naming the tool, for a task that takes `start`, which pages upstream or answers a
+part of one answer itself and keeps its `resume with start=` note, for a task that takes a
+parameter `offset` itself and for every task of a write tool set, since a continuation would
+run a confirmed write again (ADR-0063, decision 3; ADR-0073, decision 2); a write task may keep
+its last rows, `ResultCap(keep="last")` alone, which runs it once. A tool without `paged=True`
+declares no `offset`, and its notes read as before.
 
 `tool_functions(tasks)` gives the functions of `tasks.__all__` that become tools, those in
 its `BULK_TASKS` left out, read from the module it is given; it refuses an entry whose

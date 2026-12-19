@@ -108,10 +108,10 @@ class ToolSet:
             tool set, a task of ``BULK_TASKS`` included; or a paged cap is given to a
             task of a write tool set, which a continuation would run again, to a task
             that takes ``offset``, which the adapter's argument would shadow, or to a
-            task that takes ``start``, which pages upstream itself (ADR-0047, ADR-0061,
-            decision 9). Each message says why: the refusal of a key of ``caps`` names
-            the key, each such key sorted, and the refusals of the other two checks
-            name the tool.
+            task that takes ``start``, which pages upstream or answers a part of one
+            answer itself (ADR-0047; ADR-0061, decision 9; ADR-0073, decision 2). Each
+            message says why: the refusal of a key of ``caps`` names the key, each such
+            key sorted, and the refusals of the other two checks name the tool.
         TypeError: An entry of ``tasks`` is no function; the message names its position.
     """
 
@@ -355,8 +355,9 @@ def _paged_problem(fn: Callable[..., Any], cap: ResultCap, *, read_only: bool) -
     is never paged: following its note would repeat a confirmed write. ``keep="last"``
     alone runs it once and names no call, so a write task may keep the last rows. A task
     that takes ``offset`` itself would have the adapter's argument shadow its own, and
-    one that takes ``start`` pages upstream itself, so its cut answer resumes with its
-    own ``start`` and a continuation would send upstream a request (ADR-0061, decision 9).
+    one that takes ``start`` pages upstream or answers a part of one answer itself, so its
+    cut answer resumes with its own ``start`` and a continuation would send upstream a
+    request (ADR-0061, decision 9; ADR-0073, decision 2).
     """
     if not cap.paged:
         return None
@@ -374,8 +375,8 @@ def _paged_problem(fn: Callable[..., Any], cap: ResultCap, *, read_only: bool) -
         )
     if _START in parameters:
         return (
-            "the task takes a parameter start and pages upstream itself, so its cut answer "
-            "resumes with start and a continuation would send upstream a request; leave the "
-            "tool unpaged"
+            "the task takes a parameter start and pages upstream or answers a part of one "
+            "answer itself, so its cut answer resumes with start and a continuation would send "
+            "upstream a request; leave the tool unpaged"
         )
     return None

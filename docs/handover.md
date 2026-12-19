@@ -17,7 +17,7 @@ source adopts it and sdk-template 0.5.0 together, in one adoption PR before its 
 judged against conventions §15 and nothing else. A core minor is a breaking change of the source,
 so the adoption's fragment is `breaking` and the source's release a minor (§12; §15 item 9), and
 the conventions that the source then applies read 1.30, 1.31 once v0.5.1 stands, 1.32 once
-v0.5.2 stands, or 1.33 once v0.5.3 stands.
+v0.5.2 stands, 1.33 once v0.5.3 stands, or 1.34 once v0.5.5 stands.
 
 The tag follows a proof: three sources adopt core's and the template's `main` on branches that pin
 both by commit, and what they meet comes back to core as follow-ups of its steps and to this part
@@ -230,6 +230,16 @@ nothing and asks nothing of a source, so it has no part of its own here either: 
 nothing, its bound `~=0.5.0` admits the patch, and a source that adopts 0.5.0 once v0.5.3 stands
 applies 1.33 and names it in its fragment.
 
+Core 0.5.5, a patch, changes the records, the documents and the words of one refusal of a tool
+set, and raises the conventions to 1.34: §1 names `start` and `limit` for a part of one answer
+that the package cuts itself and `include_<field>` for a field that it leaves out unless asked,
+§8 makes each such part one run of the task and lets a task cut a long value by them for every
+caller, and §3 reads a MIME message's `text` from its first `text/html` part where it has no
+`text/plain` one, with `text_from` beside it (ADR-0073). It refuses nothing that a source does,
+so it has no part of its own here either: a source adopts nothing, its bound `~=0.5.0` admits the
+patch, and a source that adopts 0.5.0 once v0.5.5 stands applies 1.34 and names it in its
+fragment.
+
 ### Every source
 
 - **Item 1, the core floor**: `core_version=0.5.0`, so `xippios-core~=0.5.0` and each of its
@@ -366,6 +376,6 @@ applies 1.33 and names it in its fragment.
       `xippios.core.refresh` out of its own (ADR-0062, decision 1).
   17. The adoption's `breaking` fragment names the core bound `~=0.5.0`, or `~=0.5.2` where the
       source moves a wrapper onto `put_json` or `patch_json`, the template's tag `v0.5.0` and
-      conventions 1.30, 1.31 once v0.5.1 stands, 1.32 once v0.5.2 stands, or 1.33 once v0.5.3
-      stands, and each change of the first list that the adoption brings to its callers has its
-      entry among the adoption's fragments (§15 item 9).
+      conventions 1.30, 1.31 once v0.5.1 stands, 1.32 once v0.5.2 stands, 1.33 once v0.5.3
+      stands, or 1.34 once v0.5.5 stands, and each change of the first list that the adoption
+      brings to its callers has its entry among the adoption's fragments (§15 item 9).
