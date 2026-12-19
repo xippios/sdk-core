@@ -313,9 +313,11 @@ skip it (§8, §9; ADR-0040).
   is renamed or computed; parsing a value is the only permitted override. A MIME
   message's decoded view is a projection by role: decoding the MIME tree is parsing a
   value, the view picks the tree's parts by their MIME role, under the role's name
-  (`text`, the first `text/plain` part, else the text of the first `text/html` part with its
-  tags dropped, and beside it `text_from`, the media type of the part that `text` was read
-  from), and the faithful tree stays on the wrapper (ADR-0025; ADR-0073, decision 4).
+  (`text`, the first `text/plain` part, else the text of the first `text/html` part as a
+  browser shows it, its tags and the content of `script`, `style` and `title` dropped, its
+  character references decoded, its white space collapsed and each block's end a line break,
+  and beside it `text_from`, the media type of the part that `text` was read from), and the
+  faithful tree stays on the wrapper (ADR-0025; ADR-0073, decision 4).
 - Fidelity, the hygiene above included, applies to files (ADR-0020): a model mirrors the
   file, its field names the column headers snake_cased, sheet and table names kept on the
   record as upstream prints them, units and footnote markers kept as text; nothing is
