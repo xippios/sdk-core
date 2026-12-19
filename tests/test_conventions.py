@@ -2308,6 +2308,12 @@ PARTS_QUESTION = "https://github.com/xippios/sdk-core/issues/727"
 PARTS_DATE = "2026-12-19"
 REFUSAL_OF_START = "pages upstream or answers a part of one answer itself"
 """What a task that takes `start` does, which the refusal of its paged cap names: either."""
+BROWSER_READING = (
+    "its tags and the content of `script`, `style` and `title` dropped, its character references "
+    "decoded, its white space collapsed and each block's end a line break"
+)
+"""What the text of an HTML part as a browser shows it drops, decodes and collapses: tags dropped
+alone would keep the markup's indentation and give no line break where a block ends."""
 
 PARTS_RULES = [
     pytest.param(
@@ -2316,7 +2322,8 @@ PARTS_RULES = [
         (
             "decoding the MIME tree is parsing a value",
             "`text`, the first `text/plain` part, else the text of the first `text/html` part "
-            "with its tags dropped",
+            "as a browser shows it",
+            BROWSER_READING,
             "`text_from`, the media type of the part that `text` was read from",
             "the faithful tree stays on the wrapper",
             "ADR-0025",
@@ -2415,7 +2422,12 @@ def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> 
         1: ("one of seven words", "`include_<field>`", "changes ADR-0061, decision 4", "part 1"),
         2: ("no paged cap", "one run of the task", "what one part spends", "part 2"),
         3: ("a Python caller among them", "changes ADR-0060, decision 4, in part", "part 3"),
-        4: ("else the text of the first `text/html` part", "`text_from`", "part 4"),
+        4: (
+            "else the text of the first `text/html` part as a browser shows it",
+            BROWSER_READING,
+            "`text_from`",
+            "part 4",
+        ),
     }
     for number, expected in names.items():
         for name in expected:
