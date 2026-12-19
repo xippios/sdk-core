@@ -58,11 +58,15 @@ rule can be quoted with the one decision that states it, and each of the three r
    caller among it, since the caller sets `start` and `limit` and reaches the whole value by them
    (https://github.com/xippios/sdk-core/issues/727, part 3).
 4. **The text of an HTML part.** A MIME message's decoded view reads `text` as the first
-   `text/plain` part, else the text of the first `text/html` part with its tags dropped, which is
-   the parsing of a value as decoding the tree is, and puts `text_from` beside it, the media type
-   of the part that `text` was read from. This changes the decoded view of ADR-0025 where it reads
-   `text` as the first `text/plain` part alone
-   (https://github.com/xippios/sdk-core/issues/727, part 4).
+   `text/plain` part, else the text of the first `text/html` part as a browser shows it, its tags
+   and the content of `script`, `style` and `title` dropped, its character references decoded,
+   its white space collapsed and each block's end a line break, and puts `text_from` beside it,
+   the media type of the part that `text` was read from. Reading an HTML part so is the parsing of
+   a value, as decoding the tree is, and tags dropped alone would keep the markup's indentation
+   and give no line break where a block ends. This changes the decoded view of ADR-0025 where it
+   reads `text` as the first `text/plain` part alone
+   (https://github.com/xippios/sdk-core/issues/727, part 4, whose recommended option describes
+   the reading as the first package to take it builds it).
 
 ## Consequences
 

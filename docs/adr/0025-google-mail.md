@@ -295,7 +295,7 @@ amendment stands as written.
 
 ADR-0073 (https://github.com/xippios/sdk-core/issues/727) changes the decoded view, the fifth head
 of the decision, in part: its decision 4 reads `text` as the first `text/plain` part, else the text
-of the first `text/html` part with its tags dropped, and puts `text_from` beside it, the media type
+of the first `text/html` part as a browser shows it, and puts `text_from` beside it, the media type
 of the part that `text` was read from; by its decision 3 a long `text` or `html` may come in the
 parts that the task's own `start` and `limit` pick, where it came back over the cap as a preview
 plus the note; and `html` on request is a switch of its decision 1, `include_<field>`. The rest of
