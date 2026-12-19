@@ -1107,7 +1107,9 @@ AMENDED_BY_PUBLISHER = {
 def test_each_record_adr_0065_amends_takes_one_sentence_that_points_to_it(
     record: str, names: tuple[str, ...]
 ) -> None:
-    (amendment,) = amendments(record, "2026-11-24")
+    # The amendment is the first paragraph of its section: ADR-0025 points to ADR-0073, which
+    # changes its decoded view in part, in a paragraph after it.
+    amendment = amendments(record, "2026-11-24")[0]
     assert amendment.startswith(f"Amended by {PUBLISHER_RECORD} ({PUBLISHER_QUESTION}):")
     assert amendment.endswith("."), f"{record}: the sentence ends its paragraph"
     assert ". " not in amendment, f"{record}: one sentence"
@@ -2060,9 +2062,10 @@ def test_section_2_lets_a_default_page_be_smaller_than_upstream_s_in_one_sentenc
 
 
 def test_adr_0060_names_the_smaller_default_page_in_one_sentence_its_last_amendment() -> None:
-    (amendment,) = amendments(BOUNDARY, "2026-12-02")
+    # ADR-0073's pointer to its change of decision 4 follows the amendment, its own paragraph.
+    amendment = amendments(BOUNDARY, "2026-12-02")[0]
     assert amendment.startswith(f"Amended by {PAGE_QUESTION}:"), amendment[:60]
-    assert amendment.endswith("."), "the sentence ends the record"
+    assert amendment.endswith("."), "the sentence ends its paragraph"
     assert ". " not in amendment, "one sentence"
     for name in (
         "decision 8",
