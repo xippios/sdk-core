@@ -440,11 +440,13 @@ def test_a_task_that_takes_offset_itself_is_refused_a_paged_cap() -> None:
 
 def test_a_task_that_takes_start_is_refused_a_paged_cap() -> None:
     # https://github.com/xippios/sdk-core/issues/479, part 3: the task pages upstream itself,
-    # its cut answer resumes with its own start, and a continuation would send a request.
+    # its cut answer resumes with its own start, and a continuation would send a request. A task
+    # that answers a part of one answer by its own start is refused alike, and the refusal says
+    # either (https://github.com/xippios/sdk-core/issues/727, part 2; ADR-0073, decision 2).
     why = (
-        r"^example_list_entries: the task takes a parameter start and pages upstream itself, "
-        r"so its cut answer resumes with start and a continuation would send upstream a "
-        r"request; leave the tool unpaged$"
+        r"^example_list_entries: the task takes a parameter start and pages upstream or "
+        r"answers a part of one answer itself, so its cut answer resumes with start and a "
+        r"continuation would send upstream a request; leave the tool unpaged$"
     )
     with pytest.raises(ValueError, match=why):
         ToolSet("example", [list_weeks, list_entries], caps={"list_entries": ResultCap(paged=True)})

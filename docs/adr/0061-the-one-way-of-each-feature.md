@@ -1,6 +1,6 @@
 # ADR-0061: The one way of each feature
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Decision 4 changed in part by ADR-0073 (2026-12-19)
 
 ## Context
 
@@ -110,3 +110,11 @@ sdk-usda-esr's adoption, read decision 5 for the family on the same day.
   and sdk-usda-esmis.
 - A way that a test cannot hold, the order of decision 5 or the bound of decision 8, is judged
   in review against its decision.
+
+ADR-0073 (https://github.com/xippios/sdk-core/issues/727), decision 1, changes decision 4 in
+part: an argument that upstream does not take is one of seven words, the five above, `start` and
+`limit` for a part of one answer that the package cuts itself, a slice of the rows of one record
+or of the characters of one text, counted from 0, and `include_<field>`, a `bool` that is `False`
+by default, for a field of the answer that the package leaves out unless asked. Its decision 2
+keeps the refusal of decision 9 for a task that takes `start`. The rest of decision 4 and the
+other decisions stand as written.

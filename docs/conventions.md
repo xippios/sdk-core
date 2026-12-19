@@ -1,6 +1,6 @@
 # xippios SDK family — conventions
 
-Version 1.33 · 2026-12-14 · applies to every `sdk-*` repository under
+Version 1.34 · 2026-12-19 · applies to every `sdk-*` repository under
 github.com/xippios. The host `xippios-mcp` is no public package of the family and keeps its own
 rules, records and release procedure (ADR-0072, decisions 1 and 2).
 Changes to this file require an ADR in `docs/adr/` and a PR against `sdk-core`. A
@@ -54,10 +54,14 @@ of upstream's records of one kind, `get_` one record or the answer of one data o
 a path, and a write's `create_`, `update_`, `delete_` or upstream's own verb, so that a read
 task's name starts with `list_`, `get_`, `search_`, `count_` or `download_`, as the invented
 source `example` names `list_regions` and `get_series` (ADR-0061, decision 3).
-An argument that upstream does not take is one of five words, `search` on a list task, `since`
+An argument that upstream does not take is one of seven words, `search` on a list task, `since`
 alone for a vintage taken back, `since` and `until` for the inclusive bounds of dates or periods,
-`start_<period>` and `end_<period>` for a series that the package assembles and `dest` for a
-download's path, and a tenant comes first and `confirm` last (ADR-0061, decision 4).
+`start_<period>` and `end_<period>` for a series that the package assembles, `dest` for a
+download's path, `start` and `limit` for a part of one answer that the package cuts itself, a
+slice of the rows of one record or of the characters of one text, counted from 0 as §4 counts
+offset paging, and `include_<field>`, a `bool` that is `False` by default, for a field of the
+answer that the package leaves out unless asked, and a tenant comes first and `confirm` last
+(ADR-0061, decision 4; ADR-0073, decision 1).
 
 ## 2. Layering (ADR-0001)
 
@@ -309,8 +313,11 @@ skip it (§8, §9; ADR-0040).
   is renamed or computed; parsing a value is the only permitted override. A MIME
   message's decoded view is a projection by role: decoding the MIME tree is parsing a
   value, the view picks the tree's parts by their MIME role, under the role's name
-  (`text`, the first `text/plain` part), and the faithful tree stays
-  on the wrapper (ADR-0025).
+  (`text`, the first `text/plain` part, else the text of the first `text/html` part as a
+  browser shows it, its tags and the content of `script`, `style` and `title` dropped, its
+  character references decoded, its white space collapsed and each block's end a line break,
+  and beside it `text_from`, the media type of the part that `text` was read from), and the
+  faithful tree stays on the wrapper (ADR-0025; ADR-0073, decision 4).
 - Fidelity, the hygiene above included, applies to files (ADR-0020): a model mirrors the
   file, its field names the column headers snake_cased, sheet and table names kept on the
   record as upstream prints them, units and footnote markers kept as text; nothing is
@@ -977,8 +984,13 @@ decision 2).
 - Result cap: default 200 rows or 64 KB, whichever first, bytes counted in the UTF-8
   encoding of the compact JSON text. Over the cap, return the first page plus a note on
   how to narrow the query. Never truncate silently.
-  The cut of an answer over MCP is the one choice made for the caller: its note says so, and it
-  changes no value (ADR-0060, decision 4), and core's README says how a result is cut. A
+  Beside a task's own cut of a long value by its `start` and `limit`, the cut of an answer over
+  MCP is the one choice made for the caller: its note says so, and it changes no value
+  (ADR-0060, decision 4; ADR-0073, decision 3), and core's README says how a result is cut.
+  A task may cut a long value of one answer for every caller, a Python caller among them, by its
+  own `start` and `limit` (§1) alone: a part that ends before the value does gives in its note
+  the value's length and the `start` to resume with, the cut changes no other value, and the
+  parts read in turn give the whole value (ADR-0073, decision 3). A
   reference tool whose whole list an agent needs gets a cap of its
   own, keyed by the task function's name, with the rows and bytes the source judges it
   needs (`MCP_CAPS = {"list_regions": ResultCap(max_rows=400, max_bytes=100_000)}`). So
@@ -1006,10 +1018,13 @@ decision 2).
   path's lifetime, so a paged continuation within that lifetime sends no request, and a tool
   whose answer can pass the bound stays unpaged unless the source raises the bound and says why
   in its `CLAUDE.md` (ADR-0061, decision 9; ADR-0040, decision 3;
-  https://github.com/xippios/sdk-core/issues/608). A
-  tool set refuses a paged cap when it is built for a task that takes `start`, which pages
-  upstream itself and keeps its `resume with start=` note, and for a task that takes a
-  parameter named `offset`, which the adapter's would shadow. A write task is never paged: a
+  https://github.com/xippios/sdk-core/issues/608). A package's own `start` and `limit` (§1)
+  are no paged cap: each part that they pick is one run of the task, which sends upstream what
+  the first part sent, and the tool's description states what one part spends (ADR-0073,
+  decision 2). A tool set refuses a paged cap when it is built for a task that takes `start`,
+  which pages upstream or answers a part of one answer itself and keeps its `resume with start=`
+  note, and for a task that takes a parameter named `offset`, which the adapter's would shadow
+  (ADR-0063, decision 3; ADR-0073, decision 2). A write task is never paged: a
   continuation runs the task again and would repeat a confirmed write, so a write tool set
   refuses a paged cap for every task (ADR-0047, decision 2; ADR-0063, decision 3). A tool
   whose answer is a
@@ -1512,7 +1527,9 @@ which §12 bounds to one minor.
 
 A source package returns and leaves what six sentences say, word for word as ADR-0060,
 decisions 1 to 6, states them, and each section above holds the rule of its subject once, §3 that
-of the third sentence with its one exception (ADR-0060).
+of the third sentence with its one exception and §8 that of the fourth with the cut of a long
+value by a task's own `start` and `limit` beside the cut over MCP (ADR-0060; ADR-0073,
+decision 3).
 
 1. **Values.** A package returns each value of upstream's data as upstream states it, under
    upstream's own name, code and unit. It derives no value of the data and converts none. Where it

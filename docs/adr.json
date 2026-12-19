@@ -472,7 +472,9 @@
       ],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 5 changed in part by ADR-0073 (2026-12-19)"
+      ],
       "superseded_by": null
     },
     {
@@ -1194,7 +1196,9 @@
       ],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 4 changed in part by ADR-0073 (2026-12-19)"
+      ],
       "superseded_by": null
     },
     {
@@ -1208,7 +1212,9 @@
       "amended": [],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 4 changed in part by ADR-0073 (2026-12-19)"
+      ],
       "superseded_by": null
     },
     {
@@ -1385,6 +1391,20 @@
           "by": "https://github.com/xippios/sdk-core/issues/696"
         }
       ],
+      "amends": [],
+      "supersedes": [],
+      "other": [],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0073",
+      "number": 73,
+      "title": "A package's own parts of one answer, a field on request and the text of an HTML part",
+      "path": "docs/adr/0073-a-package-s-own-parts-of-one-answer-a-field-on-request-and.md",
+      "status": "Accepted",
+      "date": "2026-12-19",
+      "decided_by": "https://github.com/xippios/sdk-core/issues/727",
+      "amended": [],
       "amends": [],
       "supersedes": [],
       "other": [],

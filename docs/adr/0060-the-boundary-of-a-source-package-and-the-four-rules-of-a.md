@@ -1,6 +1,6 @@
 # ADR-0060: The boundary of a source package and the four rules of a record that a package shapes itself
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Amended 2026-11-29 by https://github.com/xippios/sdk-core/issues/644 · Amended 2026-12-02 by https://github.com/xippios/sdk-core/issues/648
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Amended 2026-11-29 by https://github.com/xippios/sdk-core/issues/644 · Amended 2026-12-02 by https://github.com/xippios/sdk-core/issues/648 · Decision 4 changed in part by ADR-0073 (2026-12-19)
 
 ## Context
 
@@ -156,3 +156,11 @@ the size, so that decision 4 and the six sentences of conventions §14 stand as 
 amendment asks nothing new of a source; and conventions §2 state the three cases in the sentence
 after the one that holds a default to upstream's own, while the other decisions, the rest of
 decision 8, the amendment of 2026-11-29 and the consequences stand as written.
+
+ADR-0073 (https://github.com/xippios/sdk-core/issues/727), decision 3, changes decision 4 in
+part: beside the cut of an answer over MCP, a task may cut a long value of one answer for every
+caller by its own `start` and `limit` alone, a part that ends before the value does giving in its
+note the value's length and the `start` to resume with, the cut changing no other value, and the
+parts read in turn giving the whole value. Conventions §14 still holds decisions 1 to 6 word for
+word, its opening naming the exception that §8 states. The rest of decision 4, the other
+decisions and the amendments above stand as written.

@@ -5,7 +5,8 @@ D110 (4) for the claude.ai edge, D111; drafted by the family from the investigat
 2026-10-29; the host as the loopback option's second consumer the session's
 recommendation, queue row 296) · Amended 2026-11-18 by
 https://github.com/xippios/sdk-core/issues/240 · Amended 2026-11-24 by
-https://github.com/xippios/sdk-core/issues/485
+https://github.com/xippios/sdk-core/issues/485 ·
+Decision 5 changed in part by ADR-0073 (2026-12-19)
 
 ## Context
 
@@ -291,3 +292,11 @@ a read alone, since ADR-0011's amendment of 2026-11-24
 (https://github.com/xippios/sdk-core/issues/480) sends a write refused with that status no second
 time and has the next request exchange first, while the rest of the record and of its first
 amendment stands as written.
+
+ADR-0073 (https://github.com/xippios/sdk-core/issues/727) changes the decoded view, the fifth head
+of the decision, in part: its decision 4 reads `text` as the first `text/plain` part, else the text
+of the first `text/html` part as a browser shows it, and puts `text_from` beside it, the media type
+of the part that `text` was read from; by its decision 3 a long `text` or `html` may come in the
+parts that the task's own `start` and `limit` pick, where it came back over the cap as a preview
+plus the note; and `html` on request is a switch of its decision 1, `include_<field>`. The rest of
+the decoded view, the other decisions and the amendments above stand as written.
