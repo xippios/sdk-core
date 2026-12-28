@@ -22,6 +22,7 @@ import respx
 
 from xippios.core.client.auth import EnvKeyAuth, RenewingBearerAuth
 from xippios.core.client.cache import _clear_every_cache
+from xippios.core.client.keep import _clear_every_keep
 from xippios.core.client.quota import QuotaPolicy, _every_policy, _reset_every_policy
 from xippios.core.client.ratelimit import TokenBucket
 from xippios.core.contract import EnvVar
@@ -384,6 +385,20 @@ def _skip_quota_pauses(
         monkeypatch.setattr(QuotaPolicy, "_pause", _pause_without_waiting)
     yield
     _reset_every_policy()
+
+
+@pytest.fixture(autouse=True)
+def _clear_parsed_keeps(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Every ``ParsedKeep`` starts and ends a test not marked ``live`` empty.
+
+    ADR-0075, decision 5; a holder of the source's own is not cleared.
+    """
+    if _marked(request, "live"):
+        yield
+        return
+    _clear_every_keep()
+    yield
+    _clear_every_keep()
 
 
 @pytest.fixture(autouse=True)

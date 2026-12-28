@@ -897,6 +897,16 @@ and recorded in `meta.request`, as the caller gave it.
   unstored, so a source that wants a larger answer cached raises the bound and says why in
   its `CLAUDE.md` (ADR-0040); core's README says how the cache drops and bounds its
   entries and that `get_answer()` alone stores one (ADR-0037, decision 5).
+- A source that keeps a value parsed from upstream's answer or file between calls keeps it in
+  core's `ParsedKeep`, as the `Answer` that its wrapper returns, and in no holder of its own,
+  since a hit of the response cache is parsed again and a download never touches that cache
+  (ADR-0075, decision 1). The source names the key by all that the value depends on, a release and
+  a file's name say, and asks the keep before its request, so that a hit sends nothing and parses
+  nothing (ADR-0075, decision 2). It states both bounds, which have no default: `lifetime`, the
+  seconds counted from the answer's `retrieved_at`, and `maxsize`, the count of values beyond which
+  the one kept first leaves first (ADR-0075, decision 3). A hit hands out the kept value itself,
+  with the `retrieved_at` that it was kept with, so a caller that changes the value copies it first
+  (ADR-0075, decision 4), and core's README shows a wrapper that keeps what it parsed.
 - A file is downloaded, never held in memory, with the client's `download(url, dest, *,
   params=None, headers=None, auth=...) -> Downloaded`, which streams the body to `dest` and
   never touches the response cache (ADR-0040, decision 1), and a task that sends a request
@@ -1398,8 +1408,10 @@ standalone from the package. A task named in `BULK_TASKS` gets no route:
   (or `live`), and one that asserts a limiter's wait or a quota's pause or refusal
   `rate_limited` (ADR-0035, decision 1; ADR-0037). A live clean-up fixture is
   function-scoped or runs in the separate nightly `-m live` job, since a fixture of wider
-  scope runs under the marking of the test that sets it up (ADR-0035, decision 1). A source
-  that keeps a `CacheBackend` of its own clears it itself (ADR-0035, decision 6). A source
+  scope runs under the marking of the test that sets it up (ADR-0035, decision 1). The plugin
+  clears every `MemoryCache` and every `ParsedKeep` before and after each test not marked `live`,
+  so that no such test reads what another one kept (ADR-0035, decision 6; ADR-0075, decision 5). A
+  source that keeps a `CacheBackend` of its own clears it itself (ADR-0035, decision 6). A source
   declares in `_client.ENV_VARS`, `secret=True`, every variable that holds a credential of
   its own, its key's or several, a refresh token with a client id and secret say, each
   variable that its token request reads among them, and carries no placeholder fixture of

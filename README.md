@@ -440,6 +440,40 @@ cache = MemoryCache(
 passed, and the cache holds at most 256 entries and 64 MiB of bodies in all
 (`maxsize=`, `max_bytes=`), the least recently used leaving first.
 
+The cache holds an answer's body, so a hit is decoded and parsed again, and a `download` never
+touches it. A value whose parse is slow, a table read from a file or a long list say, stays
+parsed in a `ParsedKeep`, under a key that the source names (ADR-0075):
+
+```python
+import tempfile
+from pathlib import Path
+
+from xippios.core import Answer, ParsedKeep
+from xippios.core.client import decode_csv
+
+TABLES = ParsedKeep[list[dict[str, str]]](lifetime=86400.0, maxsize=12)  # a day, twelve tables
+
+
+async def read_table(release_id: int, name: str) -> Answer[list[dict[str, str]]]:
+    """The rows of one file of a release; a caller that changes the list copies it first."""
+    kept = TABLES.get((release_id, name))
+    if kept is not None:
+        return kept  # no request and no parse: the first call's list and its retrieved_at
+    with tempfile.TemporaryDirectory() as directory:
+        got = await client.download(f"/releases/{release_id}/{name}", Path(directory) / name)
+        answer = Answer(list(decode_csv(got.path)), got.retrieved_at)
+    TABLES.set((release_id, name), answer)
+    return answer
+```
+
+The source states both bounds, which have no default. A value is dropped once `lifetime` seconds
+have passed since its answer's `retrieved_at`, and beyond `maxsize` values the one kept first
+leaves first, whether or not it was read since. A hit hands out the kept value itself and no copy,
+and `clear()` drops every value. The client neither reads nor fills a keep. A wrapper of a JSON
+list asks the keep first too, then calls
+`get_answer(path, parse=list[Region], endpoint="regions")` and hands its answer to `set`, so a
+list that fails its model raises before it is kept.
+
 The hooks are plain callables on `ClientConfig` (`before_request` may be async) for
 anything else that has to see each call or each response. `before_request` runs once per
 call, after the cache lookup and before the rate limiter, and may wait or raise an error of
@@ -1830,8 +1864,9 @@ TENANTS = Tenants(
   that passes through included; mark a test `network` to let it through. In every test
   not marked `live`, the rate limiter never waits (mark a test `rate_limited` to keep
   it), no `QuotaPolicy` pauses, refuses or stays spent from one test to the next
-  (`rate_limited` keeps the pause too), every `MemoryCache` starts and ends empty (a
-  cache backend of the source's own is the source's to clear), and every `EnvKeyAuth`
+  (`rate_limited` keeps the pause too), every `MemoryCache` and every `ParsedKeep` starts
+  and ends empty (a cache backend of the source's own is the source's to clear; ADR-0075,
+  decision 5), and every `EnvKeyAuth`
   sends `PLACEHOLDER_KEY` while each secret variable of `_client.ENV_VARS` holds it, a
   pattern once for each reserved tenant of the `Tenants` that `_client.py` holds (fixture
   `placeholder_api_key`), whatever the shell or an earlier live test left behind. The
