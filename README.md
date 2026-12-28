@@ -822,6 +822,29 @@ that is no code at all (ADR-0041, decision 8, amended 2026-11-22; ADR-0045, amen
 2026-11-24). `closest` matches a code by its text and its name at `difflib`'s similarity of
 0.6, and `nearest(value, codes)` names the integer codes nearest by number.
 
+A code checked against a list that the source read from upstream, in this call or in an earlier
+one, is refused with the same error, worded by `UnknownCode.from_live_list`. It names the list
+as upstream serves it and the day it was read, and says in the caller's own words, `sent=`, what
+the call sent, in place of `Nothing was sent.`. It names no packaged list and leaves out the
+sentence on a list out of date (https://github.com/xippios/sdk-core/issues/743):
+
+```python
+answer = await api.get_regions()  # upstream's own list, read in this call
+regions = {row.region_code: row.region_name for row in answer.payload}
+if region_code not in regions:
+    raise UnknownCode.from_live_list(
+        "region_code",
+        region_code,
+        list_name="regions",
+        read=answer.retrieved_at,  # the message names its day
+        sent="The list was read and nothing else was sent.",
+        closest=closest(region_code, regions),
+        source="example",
+    )
+# 'R09' is not a region_code in the regions list as upstream serves it (read 2026-12-28). The
+# list was read and nothing else was sent. Did you mean R02 (South), R01 (North)?
+```
+
 `PackagedList.codes(code, name=None, *, fold_case=False, list_name=None, source=None)`
 declares once which field holds a list's code, which its name and whether upstream compares
 it without case, and the `PackagedCodes` it returns checks an argument in one call, conventions
