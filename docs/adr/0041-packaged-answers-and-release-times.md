@@ -1,6 +1,6 @@
 # ADR-0041: Packaged answers and release times in `ResultMeta`
 
-Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0022 · Amended 2026-11-22 by https://github.com/xippios/sdk-core/issues/440 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/474
+Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0022 · Amended 2026-11-22 by https://github.com/xippios/sdk-core/issues/440 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/474 · Decision 8 changed in part by ADR-0074 (2026-12-28)
 
 ## Context
 
@@ -177,3 +177,10 @@ states for the data answered, the newest where an answer holds several, so that 
 from the rows and another flow's release list leave it empty and the task's docstring says why
 (decision 1), and a period series compares no values across the releases of its periods
 (decision 6), while the other decisions and the amendment of 2026-11-22 stand as written.
+
+ADR-0074 (https://github.com/xippios/sdk-core/issues/743), decisions 1 and 2, changes decision 8 in
+part: where upstream serves the list, a code that the packaged list lacks is looked up in upstream's
+own list, read once and kept a day, before the task refuses it, and the refusal of a code that this
+list lacks too names the list as upstream serves it and the day it was read, says what was sent and
+leaves out that the packaged list is out of date. A source with no list to read refuses the code as
+decision 8 has it. The rest of decision 8, the other decisions and both amendments stand as written.

@@ -1,6 +1,6 @@
 # ADR-0045: One check of an argument against a packaged list
 
-Status: Accepted · Date: 2026-11-21 · Decided by https://github.com/xippios/sdk-core/issues/361 · Amended 2026-11-22 by https://github.com/xippios/sdk-core/issues/440 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/481
+Status: Accepted · Date: 2026-11-21 · Decided by https://github.com/xippios/sdk-core/issues/361 · Amended 2026-11-22 by https://github.com/xippios/sdk-core/issues/440 · Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/481 · Decision 2 changed in part by ADR-0074 (2026-12-28)
 
 ## Context
 
@@ -145,3 +145,9 @@ switch of core's own check and says that upstream was asked; and decision 5 keep
 `list_name`, `integer`, `packaged` and `name_of`, the members that core reads, while `name`,
 `fold_case`, `source`, `names` and the `in` test leave with the `cutoff` of decision 3's
 `closest`, which no caller passed (https://github.com/xippios/sdk-core/issues/475).
+
+ADR-0074 (https://github.com/xippios/sdk-core/issues/743), decision 3, changes decision 2 in part:
+an awaitable stands beside `check` that looks a code up in upstream's own list where the packaged
+list lacks it, and a source whose upstream serves the list takes it in place of `check`, which
+answers as decision 2 has it for a source with no list to read. The rest of decision 2, the other
+decisions and both amendments stand as written.
