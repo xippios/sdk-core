@@ -636,6 +636,75 @@ async def test_a_check_after_a_look_up_of_the_call_says_that_its_list_was_read(
     assert sent in str(info.value)
 
 
+served_two_days_ago = Served(age=timedelta(days=2))
+
+
+@names_codes(region_code=REGIONS, crop_id=CROPS)
+async def get_flows_async(region_code: str, partner_code: str, crop_id: Any) -> Result[list[int]]:
+    """Get the flows of a crop between two regions, whose list the client's cache holds long."""
+    await REGIONS.look_up("region_code", region_code, served_two_days_ago)
+    await REGIONS.look_up("partner_code", partner_code, served_two_days_ago)
+    CROPS.check("crop_id", crop_id)
+    return Result(data=[], meta=ResultMeta(source="example", endpoint="flows"))
+
+
+@pytest.mark.parametrize(
+    ("arguments", "sent"),
+    [
+        pytest.param(
+            ("R9", "R7", 104), "The list was read and nothing else was sent.", id="its own"
+        ),
+        pytest.param(("R9", "R8", 9), ONE, id="another list's refusal"),
+    ],
+)
+@pytest.mark.anyio
+async def test_a_list_that_the_call_read_twice_is_named_once(
+    arguments: tuple[Any, ...], sent: str
+) -> None:
+    before = served_two_days_ago.requests
+    with pytest.raises(UnknownCode) as info:
+        await get_flows_async(*arguments)
+    assert served_two_days_ago.requests == before + 2, "too old to be kept for the second code"
+    assert f"). {sent}" in str(info.value)
+
+
+@names_codes(region_code=REGIONS)
+async def get_joined_async(
+    region_code: list[Any], crop_id: Any, task: Any = get_yields_async, first: Any = "R1"
+) -> Result[list[int]]:
+    """Join the answers of ``task`` per region, after the look-up of its own code ``first``."""
+    await REGIONS.look_up("first", first, served_regions)
+    for code in region_code:
+        await task(code, crop_id)
+    return Result(data=[], meta=ResultMeta(source="example", endpoint="joined"))
+
+
+@pytest.mark.parametrize(
+    ("arguments", "sent"),
+    [
+        pytest.param((["R9", "R7"], 104), "The list was read.", id="its own"),
+        pytest.param(
+            (["R9"], 9), "Upstream's regions and crops lists were read.", id="another list"
+        ),
+        pytest.param((["R9", 5], 104), "Upstream's regions list was read.", id="the other type"),
+        pytest.param((["R1", 5], 104), "No list was read.", id="no list read"),
+        pytest.param(
+            (["R9"], 9, get_areas_async), "Upstream's regions list was read.", id="a check"
+        ),
+    ],
+)
+@pytest.mark.anyio
+async def test_a_refusal_claims_nothing_of_what_an_awaited_task_sent(
+    arguments: tuple[Any, ...], sent: str
+) -> None:
+    # The data requests of the regions before the refused one left, and core sees none of them.
+    with pytest.raises(InvalidRequestError) as info:
+        await get_joined_async(*arguments)
+    message = str(info.value)
+    assert f"). {sent}" in message
+    assert "sent" not in message
+
+
 @pytest.mark.anyio
 async def test_a_list_kept_from_an_earlier_call_was_not_read_by_this_one() -> None:
     assert (await get_yields_async("R9", 104)).data == []
