@@ -676,7 +676,8 @@ XippiosError
 ├── RateLimitError       429, or a source's documented answer to a spent limit
 │                        (ADR-0033); carries retry_after
 ├── NotFoundError        404 or empty where upstream signals absence, for a task that
-│                        returns one record (ADR-0061, decision 6)
+│                        returns one record and for a list under a record that upstream
+│                        says it lacks (ADR-0061, decision 6, amendment 2026-12-28)
 ├── ValidationError      we could not parse what upstream returned (carries raw body)
 ├── UpstreamError        other 4xx/5xx (carries status, body)
 ├── TransportError       network, timeout
@@ -695,6 +696,27 @@ list, and a task that returns one record raises `NotFoundError`, as a period tha
 not released does where the package knows the latest release (§4; ADR-0061, decision 6). A
 task that fetches one period, a list task among them, answers a period that upstream has not
 released by §4's case of one period (ADR-0041, decision 6).
+A list task whose argument names the one record that its list is under, as
+`list_labels(thing_id)` of the invented source `example` names a thing, which no packaged list
+holds, and as a filter or a lookup of several names does not, raises `NotFoundError` where
+upstream says that it holds no such record, by a 404 or a refusal that names it, whatever the
+refusal's HTTP status, and answers the empty list with a note where upstream answers for a record
+that it lacks with an empty list alone (ADR-0061, decision 6, amendment 2026-12-28, point a). A
+list task also raises `NotFoundError`
+where the call reads upstream's own list of the records that such a list is under and that list
+lacks the record, though no task has to read it for this answer, and a code that a look-up
+refuses stays `UnknownCode` (ADR-0061, decision 6, amendment 2026-12-28, point b; ADR-0074,
+decision 2). For a record that a packaged list holds, a list task raises `NotFoundError` where
+upstream says that it holds none and answers the empty list, which owes no note, where upstream
+answers with an empty list alone, no data under a known record (ADR-0061, decision 6, amendment
+2026-12-28, point c; ADR-0041, decision 8). A packaged table that no `check` declares, a table of
+columns say, is a packaged list for that answer and for the rule below on a code that the
+packaged list holds and upstream's live answer lacks (ADR-0061, decision 6, amendment 2026-12-28,
+point c). A period is no record that a list is under: a list task answers a period outside what
+upstream holds, as an empty 404 or the data's own release list says, with the empty list and a
+note that names upstream's answer, while a period that upstream has not released stays §4's case
+(ADR-0061, decision 6, amendment 2026-12-28, point d;
+https://github.com/xippios/sdk-core/issues/628).
 
 Source packages subclass only when upstream has a distinct, documented failure mode;
 a refusal the package makes itself, such as an unknown filter name, subclasses

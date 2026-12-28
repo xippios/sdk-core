@@ -1,6 +1,6 @@
 # ADR-0061: The one way of each feature
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Decision 4 changed in part by ADR-0073 (2026-12-19) · Decision 4 changed in part by ADR-0074 (2026-12-28)
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Decision 4 changed in part by ADR-0073 (2026-12-19) · Decision 4 changed in part by ADR-0074 (2026-12-28) · Amended 2026-12-28 by https://github.com/xippios/sdk-core/issues/746
 
 ## Context
 
@@ -110,6 +110,46 @@ sdk-usda-esr's adoption, read decision 5 for the family on the same day.
   and sdk-usda-esmis.
 - A way that a test cannot hold, the order of decision 5 or the bound of decision 8, is judged
   in review against its decision.
+
+## Amendment 2026-12-28
+
+Amended by https://github.com/xippios/sdk-core/issues/746: beside decision 6's one answer for "no
+data", a list under one record that upstream lacks answers as upstream does, in the four points
+below.
+
+(a) **A list under one record.** A list task whose argument names the one record that its list is
+under raises `NotFoundError` where upstream says that it holds no such record, by a 404 or a
+refusal that names it, whatever the refusal's HTTP status, a 400 or a 200 with a problem in its
+body among them. It answers the empty list with a note where upstream answers for a record that
+it lacks with an empty list alone, since the caller cannot tell such a record from one with
+nothing under it. A filter of a list and a lookup of several names are no such argument, so that
+such a lookup keeps upstream's page also where upstream found none of the names, as the
+maintainer decided for sdk-x
+(https://github.com/xippios/sdk-core/issues/637#issuecomment-7341890982).
+
+(b) **Upstream's own list.** Upstream says so too where the call reads upstream's own list of such
+records and the list lacks the record, as the four list tasks of sdk-faostat read the list of
+domains after an empty answer
+(https://github.com/xippios/sdk-core/issues/637#issuecomment-8063442589) and as decision 8 of
+ADR-0041 has a code that upstream dropped. No task has to read such a list for this answer. A
+code that a look-up refuses before any other request stays `UnknownCode` (ADR-0074, decision 2).
+
+(c) **A packaged list.** A record that a packaged list holds is `NotFoundError` where upstream
+says that it holds none (ADR-0041, decision 8), and an empty list alone is no data under a known
+record, the empty list of decision 6, which owes no note. A packaged table that no `check`
+declares, a table of columns say, is a packaged list here and in that decision's rule on a code
+that the packaged list holds and upstream's live answer lacks, as
+https://github.com/xippios/sdk-core/issues/637 asked.
+
+(d) **A period.** A period is no such record. A list task answers a period outside what upstream
+holds, as an empty 404 or the data's own release list says, with the empty list and a note that
+names upstream's answer (https://github.com/xippios/sdk-core/issues/628, which the maintainer
+decided on https://github.com/xippios/sdk-usda-esr/issues/88#issuecomment-7193147010). A period
+that upstream has not released stays ADR-0041's, decision 6, reading 2.
+
+No source's answer changes by the four points. Conventions §5 state them after the sentences of
+decision 6, and each sentence cites its point here. The rest of decision 6 and the other decisions
+stand as written.
 
 ADR-0073 (https://github.com/xippios/sdk-core/issues/727), decision 1, changes decision 4 in
 part: an argument that upstream does not take is one of seven words, the five above, `start` and

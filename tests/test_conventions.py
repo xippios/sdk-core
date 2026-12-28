@@ -8,7 +8,8 @@ the refusal of a hinted value of ADR-0041's amendment of 2026-11-22, the two sen
 period series that ADR-0054's amendment of 2026-11-22 words, a recorder's field of a request of
 ADR-0066, decision 7, §15's items that hold an adoption against the two lists of the
 handover's section for the release, to which the review checklist and the definition of done
-point, ADR-0058's decision 2, what a core patch keeps compatible, ADR-0059's rule for code with
+point, ADR-0058's decision 2, what a core patch keeps compatible, ADR-0061's amendment
+on a list under a record that upstream lacks, ADR-0059's rule for code with
 one consumer, as the definition of done, the review checklist and §15 name it, the publisher's
 shared package of ADR-0065 in §7 and §12, ADR-0068's documents: one case per rule, no
 history and the adoption's items once, ADR-0069's failed release run in §12, ADR-0070's
@@ -793,6 +794,89 @@ def test_the_review_checklist_judges_the_boundary_and_the_ways_by_their_records(
     item = checklist_item(2)
     for name in ("boundary of conventions §14", "§3's four rules", BOUNDARY, WAYS):
         assert name in item, f"item 2 does not say {name!r}"
+
+
+# §5 and ADR-0061, decision 6: a list under one record that upstream lacks answers as upstream
+# does (decided by the maintainer in https://github.com/xippios/sdk-core/issues/746), a packaged
+# table that no `check` declares is a packaged list there
+# (https://github.com/xippios/sdk-core/issues/637), and a period is no such record.
+
+MISSING = "ADR-0061, decision 6, amendment 2026-12-28"
+MISSING_QUESTION = "https://github.com/xippios/sdk-core/issues/746"
+PERIOD_ROW = "https://github.com/xippios/sdk-core/issues/628"
+
+
+def no_data_paragraph() -> str:
+    """The paragraph of §5 that says how no data answers, on one line."""
+    text = CONVENTIONS.read_text(encoding="utf-8")
+    (found,) = (p for p in text.split("\n\n") if p.startswith("No data has one answer per kind"))
+    return flat(found)
+
+
+MISSING_RULES = [
+    pytest.param(
+        "a",
+        (
+            "`list_labels(thing_id)`",  # a record that `example` packages no list of
+            "`example`",
+            "packaged list",
+            "`NotFoundError`",
+            "404",
+            "refusal",
+            "the empty list with a note",
+        ),
+        id="a-list-under-one-record",
+    ),
+    pytest.param(
+        "b", ("own list", "`UnknownCode`", "ADR-0074, decision 2"), id="upstream-s-own-list"
+    ),
+    pytest.param("c", ("`NotFoundError`", "no note", "ADR-0041, decision 8"), id="a-listed-record"),
+    pytest.param("c", ("no `check`", "packaged list"), id="a-table-without-a-check"),
+    pytest.param(
+        "d",
+        ("empty 404", "release list", "the empty list", "note", "§4", PERIOD_ROW),
+        id="a-period",
+    ),
+]
+
+
+@pytest.mark.parametrize(("point", "names"), MISSING_RULES)
+def test_each_rule_of_a_list_under_a_missing_record_is_one_sentence_that_cites_its_point(
+    point: str, names: tuple[str, ...]
+) -> None:
+    sentences = re.split(r"(?<=\.) ", no_data_paragraph())
+    rules = [rule for rule in sentences if f"{MISSING}, point {point}" in rule]
+    assert any(all(name in rule for name in names) for rule in rules), (
+        f"§5: no sentence that cites {MISSING}, point {point}, names {names}: {rules}"
+    )
+
+
+def test_section_5_s_tree_gives_not_found_error_to_a_list_under_a_missing_record() -> None:
+    text = section(5).replace("│", " ")
+    tree = flat(text[text.index("── NotFoundError ") : text.index("── ValidationError ")])
+    for name in ("one record", "a list under a record", MISSING):
+        assert name in tree, f"§5's tree: {tree!r} does not name {name!r}"
+
+
+def test_adr_0061_answers_a_list_under_a_missing_record_in_its_one_amendment() -> None:
+    opening, *paragraphs = amendments(WAYS, "2026-12-28")
+    assert opening.startswith(f"Amended by {MISSING_QUESTION}: "), opening[:60]
+    held = {p[1]: p for p in paragraphs if re.match(r"\([a-z]\) ", p)}
+    assert sorted(held) == ["a", "b", "c", "d"], f"{WAYS}'s amendment holds four points"
+    row = "https://github.com/xippios/sdk-core/issues/637"
+    names = {
+        "a": ("`NotFoundError`", "404", "whatever the refusal's HTTP status", "note", row),
+        "b": ("own list", "No task has to", "`UnknownCode`", "ADR-0074, decision 2", row),
+        "c": ("`NotFoundError`", "ADR-0041, decision 8", "no note", "no `check`", row),
+        "d": ("empty 404", "own release list", "note", PERIOD_ROW),
+    }
+    for point, expected in names.items():
+        for name in expected:
+            assert name in held[point], f"{WAYS}'s amendment, point {point}: no {name!r}"
+    (closing,) = (p for p in paragraphs if p.startswith("No source's answer changes"))
+    assert closing.endswith("stand as written."), closing[-60:]
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[WAYS]["amended"] == [{"date": "2026-12-28", "by": MISSING_QUESTION}]
 
 
 AMENDED = {
@@ -2439,9 +2523,9 @@ def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> 
         for name in expected:
             assert name in held[number], f"{PARTS}, decision {number}: no {name!r}"
     # Each changed record names the record in its status and points to it in a paragraph at its
-    # end; ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 takes none.
+    # end; ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 holds the one of #746.
     for record, decision, amended, what in (
-        (WAYS, 4, 0, "one of seven words"),
+        (WAYS, 4, 1, "one of seven words"),
         (BOUNDARY, 4, 2, "beside the cut of an answer over MCP"),
         ("ADR-0025", 5, 2, "the decoded view, the fifth head of the decision"),
     ):
