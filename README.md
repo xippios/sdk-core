@@ -475,7 +475,10 @@ list asks the keep first too, then calls
 list that fails its model raises before it is kept. Where the response cache keeps the path too,
 the source states a `lifetime` no shorter than the one that `MemoryCache` gives the path: a hit
 of the cache carries the time of the first read, so past a shorter lifetime nothing is kept and
-every call parses again until the cache's entry expires.
+every call parses again until the cache's entry expires. Beside a path that `MemoryCache` keeps
+for the life of the process, `None`, no `lifetime` is long enough and every call parses again
+once the keep's has passed, so the source gives such a path a number of seconds in the cache
+before it keeps a parsed value beside it.
 
 The hooks are plain callables on `ClientConfig` (`before_request` may be async) for
 anything else that has to see each call or each response. `before_request` runs once per

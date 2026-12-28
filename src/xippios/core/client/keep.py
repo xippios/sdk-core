@@ -56,7 +56,10 @@ class ParsedKeep[T]:
     Where the response cache keeps the path too, the source states a ``lifetime`` no shorter
     than the one that ``MemoryCache`` gives the path: a hit of the cache carries the time of
     the first read, so past a shorter lifetime nothing is kept and every call parses again
-    until the cache's entry expires. Beyond ``maxsize`` values the one kept first leaves
+    until the cache's entry expires. Beside a path that ``MemoryCache`` keeps for the life of
+    the process, ``None``, no ``lifetime`` is long enough and every call parses again once the
+    keep's has passed, so the source gives such a path a number of seconds in the cache before
+    it keeps a parsed value beside it. Beyond ``maxsize`` values the one kept first leaves
     first, and a hit does not change that order. A parsed value has no cheap measure in bytes,
     so the source chooses the count by the size of one value.
 

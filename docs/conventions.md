@@ -907,7 +907,10 @@ and recorded in `meta.request`, as the caller gave it.
   the one kept first leaves first (ADR-0075, decision 3). Where the response cache keeps the path
   too, the source states a `lifetime` no shorter than the one that `MemoryCache` gives the path: a
   hit of the cache carries the time of the first read, so past a shorter lifetime nothing is kept
-  and every call parses again until the cache's entry expires (ADR-0075, decision 3). A hit hands
+  and every call parses again until the cache's entry expires (ADR-0075, decision 3). Beside a path
+  that `MemoryCache` keeps for the life of the process, `None`, no `lifetime` is long enough and
+  every call parses again once the keep's has passed, so the source gives such a path a number of
+  seconds in the cache before it keeps a parsed value beside it (ADR-0075, decision 3). A hit hands
   out the kept value itself, with the `retrieved_at` that it was kept with, so a caller that changes
   the value copies it first (ADR-0075, decision 4), and core's README shows a wrapper that keeps
   what it parsed.
