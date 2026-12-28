@@ -38,8 +38,11 @@ points here in a paragraph at its end.
    required keyword arguments with no default. A lifetime that is no finite number above 0 and a
    count below 1 are refused with `ValueError`. A value's lifetime counts from the `retrieved_at` of
    its answer, and once it has passed, the value is dropped at the next `get` or `set` of any key.
-   Beyond the count the value kept first leaves first, and a hit does not change that order. The
-   bound is a count, since a parsed value has no cheap measure in bytes.
+   Where the response cache keeps the path too, the source states a `lifetime` no shorter than the
+   one that `MemoryCache` gives the path: a hit of the cache carries the time of the first read, so
+   past a shorter lifetime nothing is kept and every call parses again until the cache's entry
+   expires. Beyond the count the value kept first leaves first, and a hit does not change that
+   order. The bound is a count, since a parsed value has no cheap measure in bytes.
 4. **A hit hands out the kept value itself.** No copy is made, so a caller that changes the value
    copies it first. The family's models are frozen, so that leaves a list or a mapping around them.
    The answer keeps its `retrieved_at`, so a hit and the miss that kept it carry one time, as a hit
