@@ -453,10 +453,12 @@ def test_an_offline_test_keeps_a_value():
 
 def test_the_next_test_starts_without_it():
     assert KEEP.get("k") is None
+    keep_one()
 
 
 @pytest.mark.live
-def test_a_live_test_keeps_what_it_reads():
+def test_a_live_test_starts_without_it_too_and_keeps_what_it_reads():
+    assert KEEP.get("k") is None  # cleared after the test before, not before this one
     keep_one()
 
 
@@ -473,8 +475,8 @@ def test_an_offline_test_after_them_starts_without_it():
 def test_every_parsed_keep_is_empty_around_an_offline_test(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A value that one test parsed never answers for the route that the next one mounts
-    # (ADR-0075, decision 5).
+    # A value that one test parsed never answers for the route that the next one mounts, nor an
+    # offline test's for a live one, before which nothing is cleared (ADR-0075, decision 5).
     monkeypatch.setenv(LIVE_ENV, "1")
     pytester.makepyfile(KEEP_TESTS)
     result = pytester.runpytest("-p", "xippios.core.testing.plugin", "--strict-markers")

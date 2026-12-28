@@ -56,9 +56,9 @@ def client() -> AsyncClient:
 class Regions:
     """A source's wrapper of ``/v1/regions``, its keep and the count of its parses."""
 
-    def __init__(self, client: AsyncClient) -> None:
+    def __init__(self, client: AsyncClient, lifetime: float = 60.0) -> None:
         self.client = client
-        self.keep = ParsedKeep[list[str]](lifetime=60.0, maxsize=1)
+        self.keep = ParsedKeep[list[str]](lifetime=lifetime, maxsize=1)
         self.parses = 0
 
     def parse(self, payload: list[dict[str, str]]) -> list[str]:
@@ -168,6 +168,26 @@ async def test_an_answer_read_without_the_keep_is_parsed_again_on_a_hit(
     assert hit == miss
     assert hit.payload is not miss.payload
     assert hit.payload[0] is not miss.payload[0]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("lifetime", "parses"), [(60.0, 5), (3600.0, 1), (7200.0, 1)])
+async def test_a_keep_beside_the_cache_parses_once_where_it_lives_no_shorter(
+    respx_mock: respx.MockRouter, lifetime: float, parses: int
+) -> None:
+    # A hit of the cache carries the time of the first read, so past a shorter lifetime the
+    # keep holds nothing until the cache's entry expires (ADR-0075, decision 3).
+    route = respx_mock.get(f"{BASE}/v1/regions").respond(200, json=[{"regionCode": "AF"}])
+    clock = Clock()
+    cache = MemoryCache(lifetimes={"/v1/regions": 3600.0}, clock=clock)
+    config = ClientConfig(source="example", version="1", base_url=BASE, cache=cache)
+    get_regions = Regions(AsyncClient(config), lifetime)
+    get_regions.keep._clock = clock
+    first = await get_regions()
+    for seconds in (30, 61, 62, 63, 64):
+        clock.now = first.retrieved_at.timestamp() + seconds
+        assert await get_regions() == first
+    assert (route.call_count, get_regions.parses) == (1, parses)
 
 
 # -- the two bounds, which the source states (https://github.com/xippios/sdk-core/issues/744) --
