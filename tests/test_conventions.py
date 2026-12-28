@@ -13,8 +13,9 @@ one consumer, as the definition of done, the review checklist and §15 name it, 
 shared package of ADR-0065 in §7 and §12, ADR-0068's documents: one case per rule, no
 history and the adoption's items once, ADR-0069's failed release run in §12, ADR-0070's
 release PR, told by its title once core's version leads its tag, ADR-0072's host, which keeps
-its own, and ADR-0073's parts of one answer that a package cuts itself, a field on request and the
-text of an HTML part.
+its own, ADR-0073's parts of one answer that a package cuts itself, a field on request and the
+text of an HTML part, and ADR-0074's look-up on a miss of the packaged list and the `origin` of a
+list task.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -654,7 +655,7 @@ WAYS_RULES = [
     ),
     pytest.param(
         1,
-        "An argument that upstream does not take is one of seven words",
+        "An argument that upstream does not take is one of eight words",
         (
             "`dest` for a download's path",
             "`start` and `limit` for a part of one answer that the package cuts itself",
@@ -666,7 +667,7 @@ WAYS_RULES = [
             "ADR-0061, decision 4",
             "ADR-0073, decision 1",
         ),
-        id="s1-seven-words",
+        id="s1-eight-words",
     ),
     pytest.param(
         2,
@@ -2493,3 +2494,100 @@ def test_the_handover_names_conventions_1_34_and_core_0_5_5_s_paragraph() -> Non
         "applies 1.34 and names it in its fragment",
     ):
         assert name in paragraph, f"the handover's paragraph on 0.5.5 does not name {name!r}"
+
+
+# The way past the packaged list, a look-up on a miss, and the `origin` of a list task: ADR-0074
+# states what https://github.com/xippios/sdk-core/issues/743 and
+# https://github.com/xippios/sdk-core/issues/745 decided and changes seven decisions of five
+# records in part (https://github.com/xippios/sdk-core/issues/686).
+
+LOOK_UP = "ADR-0074"
+LOOK_UP_QUESTION = "https://github.com/xippios/sdk-core/issues/743"
+ORIGIN_QUESTION = "https://github.com/xippios/sdk-core/issues/745"
+LOOK_UP_DATE = "2026-12-28"
+
+
+def citing(number: int, decision: int) -> list[str]:
+    """The sentences of section `number` that cite this decision of ADR-0074."""
+    cited = re.compile(rf"{LOOK_UP}, decision {decision}(?!\d)")
+    return [s for s in re.split(r"(?<=\.) ", section(number)) if cited.search(s)]
+
+
+LOOK_UP_RULES = [
+    pytest.param(1, 5, ("`search`", "`origin`", "§4", "ADR-0073, decision 1"), id="s1-the-word"),
+    pytest.param(
+        4, 5, ("`origin`", "`packaged`", "`upstream`", "`meta.retrieved_at`"), id="s4-origin"
+    ),
+    pytest.param(4, 4, ("`names_codes`", "§5", "ADR-0067, decisions 3 and 4"), id="s4-a-request"),
+    pytest.param(4, 4, ("NamedBy(REGIONS)", "§5", "ADR-0067, decisions 6 and 7"), id="s4-a-record"),
+    pytest.param(4, 4, ("`meta.names`", "upstream's list", "withheld"), id="s4-the-kept-name"),
+    pytest.param(5, 1, ("upstream's list", "a day", "no argument"), id="s5-the-look-up"),
+    pytest.param(5, 1, ("no request", "one request", "§8"), id="s5-its-cost"),
+    pytest.param(5, 1, ("`check`", "hint table", "other type", "empty list"), id="s5-no-code"),
+    pytest.param(5, 2, ("`UnknownCode`", "the day it was read", "sent"), id="s5-its-refusal"),
+    pytest.param(5, 2, ("`Nothing was sent.`", "before any other request"), id="s5-its-place"),
+    pytest.param(5, 3, ("`UnknownCode`", "ADR-0041, decision 8"), id="s5-no-list-to-read"),
+    pytest.param(5, 3, ("`check`", "awaited"), id="s5-beside-check"),
+]
+
+
+@pytest.mark.parametrize(("number", "decision", "names"), LOOK_UP_RULES)
+def test_each_rule_of_the_look_up_and_of_origin_is_one_sentence_that_cites_its_decision(
+    number: int, decision: int, names: tuple[str, ...]
+) -> None:
+    rules = citing(number, decision)
+    assert any(all(name in rule for name in names) for rule in rules), (
+        f"§{number}: no sentence that cites {LOOK_UP}, decision {decision}, names {names}: {rules}"
+    )
+
+
+def test_section_5_names_unknown_code_as_the_refusal_of_either_list() -> None:
+    # The tree and the sentences on `Nothing was sent.` cover the code that the packaged list
+    # lacks and the one that upstream's own list lacks too (ADR-0074, decision 2).
+    text = section(5)
+    tree = text[text.index("── UnknownCode ") : text.index("── QueryTooLarge ")]
+    for name in ("packaged list", "upstream's", "ADR-0041", LOOK_UP):
+        assert name in tree, f"§5's tree: {tree!r} does not name {name!r}"
+    refusals = sentence(text, "Core's own refusals before a request say `Nothing was sent.`")
+    assert "`UnknownCode` for a packaged list" in refusals, refusals
+    assert any("`UnknownCode` for upstream's list" in rule for rule in citing(5, 2))
+
+
+def test_the_record_of_the_look_up_changes_five_records_in_part() -> None:
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[LOOK_UP]["decided_by"] == f"{LOOK_UP_QUESTION}, {ORIGIN_QUESTION}"
+    held = decisions(LOOK_UP)
+    assert sorted(held) == [1, 2, 3, 4, 5], f"{LOOK_UP} holds five decisions"
+    names = {
+        1: ("a day", "`retrieved_at`", "changes ADR-0041, decision 8", LOOK_UP_QUESTION),
+        2: ("`UnknownCode`", "`Nothing was sent.`", LOOK_UP_QUESTION),
+        3: ("`check`", "changes ADR-0045, decision 2", LOOK_UP_QUESTION),
+        4: ("`names_codes`", "`meta.names`", "changes ADR-0067, decisions 2, 4 and 7"),
+        5: (
+            "`origin`",
+            "`packaged`, the default",
+            "`upstream`",
+            "`meta.retrieved_at`",
+            "ADR-0073, decision 1",
+            "ADR-0061, decision 4",
+            ORIGIN_QUESTION,
+        ),
+    }
+    for number, expected in names.items():
+        for name in expected:
+            assert name in held[number], f"{LOOK_UP}, decision {number}: no {name!r}"
+    # Each changed record names the record in its status, once per decision, and points to it in
+    # a paragraph at its end, by the question that decided the change.
+    for record, changed, question, what in (
+        ("ADR-0041", (8,), LOOK_UP_QUESTION, "decisions 1 and 2, changes decision 8 in part"),
+        ("ADR-0045", (2,), LOOK_UP_QUESTION, "decision 3, changes decision 2 in part"),
+        (WAYS, (4,), ORIGIN_QUESTION, "decision 5, changes decision 4 in part"),
+        ("ADR-0067", (2, 4, 7), LOOK_UP_QUESTION, "changes decisions 2, 4 and 7 in part"),
+        (PARTS, (1,), ORIGIN_QUESTION, "decision 5, changes decision 1 in part"),
+    ):
+        status = [f"Decision {n} changed in part by {LOOK_UP} ({LOOK_UP_DATE})" for n in changed]
+        assert [s for s in records[record]["other"] if LOOK_UP in s] == status, record
+        pointer = pointer_to(LOOK_UP, record)
+        assert pointer.startswith(f"{LOOK_UP} ({question}), "), f"{record}: {pointer[:60]!r}"
+        assert what in pointer, f"{record}'s pointer does not say {what!r}"
+        assert pointer.endswith("stand as written."), f"{record}: {pointer[-60:]!r}"
