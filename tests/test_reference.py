@@ -19,6 +19,7 @@ import pytest
 import respx
 from pydantic import Field
 
+from xippios.core._loop import sync
 from xippios.core.client import Answer, AsyncClient, ClientConfig, RetryPolicy
 from xippios.core.errors import (
     InvalidRequestError,
@@ -703,6 +704,45 @@ async def test_a_refusal_claims_nothing_of_what_an_awaited_task_sent(
     message = str(info.value)
     assert f"). {sent}" in message
     assert "sent" not in message
+
+
+@pytest.mark.anyio
+async def test_a_task_that_looks_its_codes_up_before_it_awaits_another_says_what_was_sent() -> None:
+    with pytest.raises(UnknownCode, match=r"\)\. The list was read and nothing else was sent\.$"):
+        await get_joined_async(["R1"], 104, first="R7")
+
+
+@pytest.mark.anyio
+async def test_a_check_of_an_awaited_task_answers_as_before_where_no_look_up_read_a_list() -> None:
+    with pytest.raises(UnknownCode) as alone:
+        CROPS.check("crop_id", 9)
+    with pytest.raises(UnknownCode) as info:
+        await get_joined_async(["R1"], 9, get_areas_async)
+    assert str(info.value) == str(alone.value)
+
+
+async def get_stacked_async(region_code: str, crop_id: Any) -> Result[list[int]]:
+    """Get an answer whose two codes are each named by a decorator of its own."""
+    await REGIONS.look_up("region_code", region_code, served_regions)
+    await CROPS.look_up("crop_id", crop_id, served_crops)
+    return Result(data=[], meta=ResultMeta(source="example", endpoint="stacked"))
+
+
+by_region, by_crop = names_codes(region_code=REGIONS), names_codes(crop_id=CROPS)
+
+
+@pytest.mark.parametrize(
+    "task",
+    [
+        pytest.param(sync(by_region(by_crop(get_stacked_async))), id="the facade last"),
+        pytest.param(by_region(sync(by_crop(get_stacked_async))), id="the facade between"),
+        pytest.param(by_region(by_crop(sync(get_stacked_async))), id="the facade first"),
+    ],
+)
+def test_two_decorators_of_a_task_are_one_task_of_its_call(task: Any) -> None:
+    with pytest.raises(InvalidRequestError) as info:
+        task("R9", "104")
+    assert f"). {ONE} " in str(info.value)
 
 
 @pytest.mark.anyio
