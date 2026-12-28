@@ -48,13 +48,15 @@ EXPORTS = {
         "fetch_pages",
         # the names of a request's codes and of a record's in an answer's meta (ADR-0067)
         "names_codes", "NamedBy",
+        # the keep of parsed values beside the response cache (ADR-0075)
+        "ParsedKeep",
         # a source's tool functions and their names, without the mcp extra (ADR-0063)
         "tool_functions", "tool_name",
     },
     "xippios.core.client": {
         "AsyncClient", "CachedResponse", "ClientConfig", "KeyAuth", "MemoryCache",
         "QuotaPolicy", "RateLimit", "RetryPolicy", "cache_key", "decode_csv", "Downloaded",
-        "Answer", "RenewingBearerAuth", "BearerToken", "check_dest",
+        "Answer", "RenewingBearerAuth", "BearerToken", "check_dest", "ParsedKeep",
     },
     "xippios.core.testing": {
         "CLOCK_SLACK", "REDACTED", "Fixture", "FixtureResponse", "ReplayFixture", "Scrub",

@@ -15,8 +15,8 @@ shared package of ADR-0065 in §7 and §12, ADR-0068's documents: one case per r
 history and the adoption's items once, ADR-0069's failed release run in §12, ADR-0070's
 release PR, told by its title once core's version leads its tag, ADR-0072's host, which keeps
 its own, ADR-0073's parts of one answer that a package cuts itself, a field on request and the
-text of an HTML part, and ADR-0074's look-up on a miss of the packaged list and the `origin` of a
-list task.
+text of an HTML part, ADR-0074's look-up on a miss of the packaged list and the `origin` of a
+list task, and ADR-0075's keep of parsed values beside the response cache.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -2578,6 +2578,56 @@ def test_the_handover_names_conventions_1_34_and_core_0_5_5_s_paragraph() -> Non
         "applies 1.34 and names it in its fragment",
     ):
         assert name in paragraph, f"the handover's paragraph on 0.5.5 does not name {name!r}"
+
+
+# A parsed value kept beside the response cache: ADR-0075 states what
+# https://github.com/xippios/sdk-core/issues/744 decided and changes ADR-0035, decision 6, in part.
+
+KEEP = "ADR-0075"
+KEEP_QUESTION = "https://github.com/xippios/sdk-core/issues/744"
+
+KEEP_RULES = [
+    pytest.param(6, 1, ("`ParsedKeep`", "`Answer`"), id="s6-the-keep"),
+    pytest.param(6, 2, ("key", "release"), id="s6-the-key"),
+    pytest.param(6, 3, ("`lifetime`", "`retrieved_at`", "`maxsize`"), id="s6-the-two-bounds"),
+    pytest.param(6, 4, ("itself", "`retrieved_at`", "copies it"), id="s6-a-hit"),
+    pytest.param(
+        10, 5, ("`MemoryCache`", "`ParsedKeep`", "`live`", "ADR-0035, decision 6"), id="s10-cleared"
+    ),
+]
+
+
+@pytest.mark.parametrize(("number", "decision", "names"), KEEP_RULES)
+def test_each_rule_of_the_keep_is_one_sentence_that_cites_its_decision(
+    number: int, decision: int, names: tuple[str, ...]
+) -> None:
+    rule = sentence(section(number), f"{KEEP}, decision {decision})")
+    for name in names:
+        assert name in rule, f"§{number}: {rule!r} does not name {name!r}"
+
+
+def test_the_record_of_the_keep_changes_one_decision_in_part_and_leaves_the_cache_s() -> None:
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[KEEP]["decided_by"] == KEEP_QUESTION
+    held = decisions(KEEP)
+    names = {
+        1: ("`ParsedKeep`", "`get_answer`, `download`", "ADR-0037, decision 5"),
+        2: ("hashable",),
+        3: ("`lifetime`", "`maxsize`", "no default", "`retrieved_at`"),
+        4: ("copies it first", "frozen"),
+        5: ("`MemoryCache`", "`live`", "changes ADR-0035, decision 6"),
+    }
+    assert sorted(held) == sorted(names)
+    for number, expected in names.items():
+        for name in expected:
+            assert name in held[number], f"{KEEP}, decision {number}: no {name!r}"
+    assert records["ADR-0035"]["other"] == [
+        f"Decision 6 changed in part by {KEEP} ({records[KEEP]['date']})"
+    ]
+    assert not any(KEEP in status for status in records["ADR-0037"]["other"])
+    pointer = pointer_to(KEEP, "ADR-0035")
+    assert pointer.startswith(f"{KEEP} ({KEEP_QUESTION}), decision 5, changes decision 6 in part")
+    assert pointer.endswith("stand as written.")
 
 
 # The way past the packaged list, a look-up on a miss, and the `origin` of a list task: ADR-0074
