@@ -697,11 +697,12 @@ not released does where the package knows the latest release (§4; ADR-0061, dec
 task that fetches one period, a list task among them, answers a period that upstream has not
 released by §4's case of one period (ADR-0041, decision 6).
 A list task whose argument names the one record that its list is under, as
-`list_series(region_code)` of the invented source `example` does and a filter or a lookup of
-several names does not, raises `NotFoundError` where upstream says that it holds no such record,
-by a 404 or a refusal that names it, whatever the refusal's HTTP status, and answers the empty
-list with a note where upstream answers for a record that it lacks with an empty list alone
-(ADR-0061, decision 6, amendment 2026-12-28, point a). A list task also raises `NotFoundError`
+`list_labels(thing_id)` of the invented source `example` names a thing, which no packaged list
+holds, and as a filter or a lookup of several names does not, raises `NotFoundError` where
+upstream says that it holds no such record, by a 404 or a refusal that names it, whatever the
+refusal's HTTP status, and answers the empty list with a note where upstream answers for a record
+that it lacks with an empty list alone (ADR-0061, decision 6, amendment 2026-12-28, point a). A
+list task also raises `NotFoundError`
 where the call reads upstream's own list of the records that such a list is under and that list
 lacks the record, though no task has to read it for this answer, and a code that a look-up
 refuses stays `UnknownCode` (ADR-0061, decision 6, amendment 2026-12-28, point b; ADR-0074,
