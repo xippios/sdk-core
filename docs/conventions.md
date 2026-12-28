@@ -470,10 +470,11 @@ unless upstream reports a count (ADR-0034). `PackagedList` builds this meta,
 decision 4), and core's README says how it reads the file and its records.
 A `list_*` task's `search` keeps a record when the text occurs in one of its
 fields, ignoring case (`xippios.core.matches`).
-A list task that answers from a packaged list reads upstream's list on request by one
-keyword-only argument with two named values, `origin`: `packaged`, the default, answers from the
-packaged list with no request and no key, and `upstream` reads the list that upstream serves,
-kept a day, and sets `meta.retrieved_at` to the time it was read (ADR-0074, decision 5).
+`origin` is the one way in which a list task over a packaged list reads upstream's list on
+request, and no such task has to offer it: a keyword-only argument with two named values, of which
+`packaged`, the default, answers from the packaged list with no request and no key, and
+`upstream` reads the list that upstream serves, kept a day, and sets `meta.retrieved_at` to the time it was
+read (ADR-0074, decision 5).
 
 A frozen series, one upstream no longer updates (a discontinued report, a dataset
 upstream stopped publishing), is marked where agents and readers look: its task's row in
@@ -614,16 +615,18 @@ country's say, fills it for the request with core's decorator `names_codes`, one
 `PackagedCodes` per parameter (§5), `@names_codes(country_code=COUNTRIES)`, which takes several
 codes as a list, names the codes of the call's arguments on every answer that the task returns
 and withholds an answer for a code its list lacks with that list's refusal, unless a look-up (§5)
-admitted the code (ADR-0067, decisions 3 and 4; ADR-0074, decision 4). A record's model names the
-codes of a code field in the field's annotation,
+of the call admitted the code (ADR-0067, decisions 3 and 4; ADR-0074, decision 4). A record's model
+names the codes of a code field in the field's annotation,
 `Annotated[str, NamedBy(REGIONS)]` for the packaged list that names them or `Annotated[int,
 NamedBy("item")]` for the field of the same record in which upstream sends the name, so that
 every task that returns the model is named: the `Result` puts each code that the list names in
-`meta.names`, says the codes that the list lacks and no look-up (§5) admitted in one note per
-field and withholds no answer, and a code whose name its record carries takes no entry (ADR-0067,
-decisions 6 and 7; ADR-0074, decision 4). A code that a look-up admitted stands in `meta.names`
-with the name that upstream's list, as the look-up kept it, holds for it, whether the request or a
-record holds the code, so that no answer is withheld for it and no note says that it has no name
+`meta.names`, says the codes that the list lacks and no look-up (§5) of the call admitted in one
+note per field and withholds no answer, and a code whose name its record carries takes no entry
+(ADR-0067, decisions 6 and 7; ADR-0074, decision 4). A code that a look-up of the call admitted
+stands in `meta.names` with the name that upstream's list, as the look-up kept it, holds for it,
+whether the request or a record holds the code, so that no answer is withheld for it and no note
+says that it has no name (ADR-0074, decision 4). A list kept from an earlier call names no code in
+`meta.names` by itself, so that one call's answer does not depend on what another looked up
 (ADR-0074, decision 4). The
 family check fails a field that `NamedBy` marks twice or that holds no code, a mark inside the
 field's type that no answer reads, and a named field that is no other field of the model or
