@@ -10,7 +10,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
-from typing import Any, NoReturn
+from typing import Any, NoReturn, Self
 
 import httpx
 
@@ -171,19 +171,20 @@ class InvalidRequestError(XippiosError):
 
 
 _OUTDATED = "If upstream added it since, the packaged list is out of date."
-"""The tail of ``UnknownCode``'s message, for a value upstream may have added as a code."""
+"""The tail of ``UnknownCode``'s message for a packaged list, where upstream may have added the
+value as a code since."""
 
 _UNSENT = "Nothing was sent."
 """The sentence after the first of each of core's refusals before a request (conventions §5).
 
-``UnknownCode``, the check's refusal of a value of the wrong type and of an empty list,
-``check_dest`` and ``Tenants.require`` say it, and a task calls each of them before any
-request of the call, which makes it true (ADR-0045, amendment 2026-11-24).
+``UnknownCode`` for a packaged list, the check's refusal of a value of the wrong type and of
+an empty list, ``check_dest`` and ``Tenants.require`` say it, and a task calls each of them
+before any request of the call, which makes it true (ADR-0045, amendment 2026-11-24).
 """
 
 
 class UnknownCode(InvalidRequestError):
-    """A value the packaged reference list does not contain, refused before any call.
+    """A value that the packaged reference list, or upstream's own list, does not contain.
 
     For an upstream that answers an unknown code with an empty result, the same answer as
     a query without data: the source checks the value against its ``PackagedList`` first
@@ -204,6 +205,10 @@ class UnknownCode(InvalidRequestError):
     true; core's own check after the call, ``names_codes``, leaves the sentence out and says
     that upstream was asked (conventions §5; ADR-0045, amendment 2026-11-24). An agent
     reads the message over MCP, so it names no command of the package's maintainers.
+
+    ``UnknownCode.from_live_list`` words the refusal of a value checked against the list that
+    the source read from upstream, which says what the call sent instead
+    (https://github.com/xippios/sdk-core/issues/743).
 
     Args:
         param: The parameter, as the package names it, e.g. ``"region_code"``.
@@ -232,7 +237,7 @@ class UnknownCode(InvalidRequestError):
         param: As given.
         value: As given.
         list_name: As given.
-        fetched: As given.
+        fetched: As given; for a list read live, when it was read.
         closest: As given, a tuple.
     """
 
@@ -249,15 +254,9 @@ class UnknownCode(InvalidRequestError):
         source: str | None = None,
         outdated: bool = True,
     ) -> None:
-        if hint is None and closest:
-            named = (
-                str(code) if name == str(code) else f"{code} ({name})" for code, name in closest
-            )
-            hint = f"Did you mean {', '.join(named)}?"
         super().__init__(
             f"{_not_listed(param, value, list_name, fetched)} {_UNSENT}"
-            f"{' ' + hint if hint else ''}{' ' + reason if reason else ''}"
-            f"{' ' + _OUTDATED if outdated else ''}",
+            f"{_advice(closest, hint, reason)}{' ' + _OUTDATED if outdated else ''}",
             source=source,
         )
         self.param = param
@@ -266,14 +265,78 @@ class UnknownCode(InvalidRequestError):
         self.fetched = fetched
         self.closest = tuple(closest)
 
+    @classmethod
+    def from_live_list(
+        cls,
+        param: str,
+        value: str | int,
+        *,
+        list_name: str,
+        read: date,
+        sent: str,
+        closest: Sequence[tuple[str | int, str]] = (),
+        hint: str | None = None,
+        reason: str | None = None,
+        source: str | None = None,
+    ) -> Self:
+        """The refusal of a value that upstream's own list lacks, once the source read it.
 
-def _not_listed(param: str, value: object, list_name: str, fetched: date) -> str:
-    """The first sentence of ``UnknownCode``'s message."""
+        The message names the list as upstream serves it and the day it was read, then says
+        ``sent``, since a request may have left before the refusal and the caller alone knows
+        which, then the closest codes or the ``hint``, and the ``reason``. It names no packaged
+        list and leaves out the sentence on a list out of date
+        (https://github.com/xippios/sdk-core/issues/743)::
+
+            'XX' is not a country_code in the countries list as upstream serves it (read
+            2026-12-28). The list was read and nothing else was sent. Did you mean US
+            (United States)?
+
+        Args:
+            param: The parameter, as the package names it, e.g. ``"region_code"``.
+            value: The value given, e.g. ``"R10"``, or ``999``.
+            list_name: The list checked, as upstream names it, e.g. ``"regions"``.
+            read: When the list was read from upstream, its answer's ``retrieved_at``, that of
+                the earlier read for a list kept since; the message names its day, e.g.
+                ``2026-12-28``.
+            sent: What the call sent before the refusal, in whole sentences, e.g. ``"The list
+                was read and nothing else was sent."``, or ``"Nothing was sent."`` where the
+                list was kept from an earlier call.
+            closest: As the class takes it.
+            hint: As the class takes it.
+            reason: As the class takes it.
+            source: Source slug, e.g. ``"example"``.
+
+        Returns:
+            The error, for the source to raise.
+        """
+        error = cls(param, value, list_name=list_name, fetched=read, closest=closest, source=source)
+        error.message = (
+            f"{_not_listed(param, value, list_name, read, live=True)} {sent}"
+            f"{_advice(closest, hint, reason)}"
+        )
+        error.args = (error.message,)
+        return error
+
+
+def _not_listed(
+    param: str, value: object, list_name: str, fetched: date, *, live: bool = False
+) -> str:
+    """The first sentence of ``UnknownCode``'s message, for a packaged list or a ``live`` one."""
     article = "an" if param[:1] in set("aeiou") else "a"
-    return (
-        f"{value!r} is not {article} {param} in the packaged {list_name} list (fetched "
-        f"{fetched:%Y-%m-%d})."
+    listed = (
+        f"the {list_name} list as upstream serves it (read"
+        if live
+        else f"the packaged {list_name} list (fetched"
     )
+    return f"{value!r} is not {article} {param} in {listed} {fetched:%Y-%m-%d})."
+
+
+def _advice(closest: Sequence[tuple[str | int, str]], hint: str | None, reason: str | None) -> str:
+    """What ``UnknownCode`` says after what was sent: the ``hint`` or the codes, the ``reason``."""
+    if hint is None and closest:
+        named = (str(code) if name == str(code) else f"{code} ({name})" for code, name in closest)
+        hint = f"Did you mean {', '.join(named)}?"
+    return f"{' ' + hint if hint else ''}{' ' + reason if reason else ''}"
 
 
 def _asked(error: UnknownCode) -> UnknownCode:
