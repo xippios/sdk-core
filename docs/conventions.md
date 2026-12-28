@@ -54,14 +54,15 @@ of upstream's records of one kind, `get_` one record or the answer of one data o
 a path, and a write's `create_`, `update_`, `delete_` or upstream's own verb, so that a read
 task's name starts with `list_`, `get_`, `search_`, `count_` or `download_`, as the invented
 source `example` names `list_regions` and `get_series` (ADR-0061, decision 3).
-An argument that upstream does not take is one of seven words, `search` on a list task, `since`
-alone for a vintage taken back, `since` and `until` for the inclusive bounds of dates or periods,
-`start_<period>` and `end_<period>` for a series that the package assembles, `dest` for a
+An argument that upstream does not take is one of eight words, `search` on a list task, `origin`
+on a list task for the list that it answers from, the packaged one by default or upstream's (§4),
+`since` alone for a vintage taken back, `since` and `until` for the inclusive bounds of dates or
+periods, `start_<period>` and `end_<period>` for a series that the package assembles, `dest` for a
 download's path, `start` and `limit` for a part of one answer that the package cuts itself, a
 slice of the rows of one record or of the characters of one text, counted from 0 as §4 counts
 offset paging, and `include_<field>`, a `bool` that is `False` by default, for a field of the
 answer that the package leaves out unless asked, and a tenant comes first and `confirm` last
-(ADR-0061, decision 4; ADR-0073, decision 1).
+(ADR-0061, decision 4; ADR-0073, decision 1; ADR-0074, decision 5).
 
 ## 2. Layering (ADR-0001)
 
@@ -469,6 +470,10 @@ unless upstream reports a count (ADR-0034). `PackagedList` builds this meta,
 decision 4), and core's README says how it reads the file and its records.
 A `list_*` task's `search` keeps a record when the text occurs in one of its
 fields, ignoring case (`xippios.core.matches`).
+A list task that answers from a packaged list reads upstream's list on request by one
+keyword-only argument with two named values, `origin`: `packaged`, the default, answers from the
+packaged list with no request and no key, and `upstream` reads the list that upstream serves,
+kept a day, and sets `meta.retrieved_at` to the time it was read (ADR-0074, decision 5).
 
 A frozen series, one upstream no longer updates (a discontinued report, a dataset
 upstream stopped publishing), is marked where agents and readers look: its task's row in
@@ -608,13 +613,18 @@ while it is empty (ADR-0067, decision 2). A task that takes a code that its answ
 country's say, fills it for the request with core's decorator `names_codes`, one
 `PackagedCodes` per parameter (§5), `@names_codes(country_code=COUNTRIES)`, which takes several
 codes as a list, names the codes of the call's arguments on every answer that the task returns
-and withholds an answer for a code its list lacks with that list's refusal (ADR-0067,
-decisions 3 and 4). A record's model names the codes of a code field in the field's annotation,
+and withholds an answer for a code its list lacks with that list's refusal, unless a look-up (§5)
+admitted the code (ADR-0067, decisions 3 and 4; ADR-0074, decision 4). A record's model names the
+codes of a code field in the field's annotation,
 `Annotated[str, NamedBy(REGIONS)]` for the packaged list that names them or `Annotated[int,
 NamedBy("item")]` for the field of the same record in which upstream sends the name, so that
 every task that returns the model is named: the `Result` puts each code that the list names in
-`meta.names`, says the codes that the list lacks in one note per field and withholds no answer,
-and a code whose name its record carries takes no entry (ADR-0067, decisions 6 and 7). The
+`meta.names`, says the codes that the list lacks and no look-up (§5) admitted in one note per
+field and withholds no answer, and a code whose name its record carries takes no entry (ADR-0067,
+decisions 6 and 7; ADR-0074, decision 4). A code that a look-up admitted stands in `meta.names`
+with the name that upstream's list, as the look-up kept it, holds for it, whether the request or a
+record holds the code, so that no answer is withheld for it and no note says that it has no name
+(ADR-0074, decision 4). The
 family check fails a field that `NamedBy` marks twice or that holds no code, a mark inside the
 field's type that no answer reads, and a named field that is no other field of the model or
 holds no text, so that a code and its label stand side by side, and it reads the model's declaration and no word of a parameter's name, so that
@@ -670,8 +680,9 @@ XippiosError
 └── InvalidRequestError  the request as given cannot be served: a bad argument or a
     │                    documented refusal, detected before the call, by upstream's
     │                    own refusal of the query or from its answer (ADR-0007)
-    ├── UnknownCode      a code the packaged list lacks, refused before the call
-    │                    (ADR-0041)
+    ├── UnknownCode      a code the packaged list lacks, refused before the call,
+    │                    or one that upstream's own list, read for it, lacks too,
+    │                    refused before any other request (ADR-0041; ADR-0074)
     └── QueryTooLarge    a query over upstream's per-call record limit, refused
                          before its data request or by upstream (ADR-0053)
 ```
@@ -695,19 +706,36 @@ which answers a count of 0 with the task's empty answer and no data request, ref
 count over the limit with `QueryTooLarge` before the data request and returns the data
 with the count, which the task sets as `meta.total` (ADR-0053).
 A code the packaged list lacks,
-where upstream answers an unknown code with an empty result, is refused before the call
+where upstream answers an unknown code with an empty result and the source has no list of
+upstream's to read, is refused before the call
 with core's `UnknownCode`, naming the list, its fetch date and the closest known codes
 (`xippios.core.closest`, `xippios.core.nearest` for integer codes nearest by number, or a
 strategy of the source's own) (ADR-0041, decision 8), a code whose name is its own text
 named once (`Did you mean VA?`), and that the
 packaged list is out of date if upstream added the code since, naming no command of the
-package's maintainers (ADR-0041, decision 8). A source checks an argument against a packaged
+package's maintainers (ADR-0041, decision 8; ADR-0074, decision 3).
+Where upstream serves the list, a task looks up a code that the packaged list lacks: it reads
+upstream's list once, keeps it a day from the time it was read and goes on with the code as the
+caller gave it where that list holds it, and a data task takes no argument for the look-up
+(ADR-0074, decision 1). A code that the packaged list holds costs no request, and a code outside
+it, a mistyped one among them, costs one request for its list, which counts in the most requests
+that the tool's description states (§8), and none again while the list is kept (ADR-0074,
+decision 1). A value of the hint table, a value of the other type and an empty list are no code
+to look up and are refused as `check` refuses them (ADR-0074, decision 1). A code that upstream's
+list lacks too is refused with `UnknownCode`, which names the list as upstream serves it and the
+day it was read, says what was sent, names the closest codes of that list and leaves out that the
+packaged list is out of date (ADR-0074, decision 2).
+A source checks an argument against a packaged
 list with core's one check, `check(param, value)` of the list's declaration
 `PackagedList.codes(code, name, fold_case=...)`, which takes one code or a list of codes,
 several values of one filter, and returns the value as the caller gave it or raises
 `UnknownCode` for the first code that the list lacks, and refuses an empty list (ADR-0045,
-amendment 2026-11-24). A task calls `check` before any request of the call, so that its
+amendment 2026-11-24). Core's look-up stands beside `check` and is awaited, and `check` stays
+for a source that has no list of upstream's to read (ADR-0074, decision 3).
+A task calls `check` before any request of the call, so that its
 refusal's `Nothing was sent.` is true, and a source loops over no codes to check each.
+A task makes a look-up before any other request of the call, and no refusal of the call says
+`Nothing was sent.` once a look-up sent its request (ADR-0074, decision 2).
 A refusal of the call as given names the first problem that it finds, in core's words, and a
 package gathers no list of every problem into one refusal (ADR-0061, decision 7).
 A refusal of a value of the check's hint table, which is no
@@ -741,14 +769,16 @@ A refusal that the package makes of the call as given, before any request or aft
 and before the write, names no request: it names the argument, the record or the tool that
 it refuses and says that nothing was sent (the invented source's refusal of a
 `create_thing` before its write; ADR-0030, decision 4; ADR-0043). Core's own refusals before a request say `Nothing was sent.` after
-their first sentence: `UnknownCode`, the check's refusal of a value of the other type or of
-an empty list, `check_dest`'s and `Tenants.require`'s of an unknown tenant. A source's own
-refusal before a request says it the same way, and core gives no helper for it, while core's
-`names_codes`, which checks an answer's codes after the call, says that upstream was asked
+their first sentence: `UnknownCode` for a packaged list, the check's refusal of a value of the
+other type or of an empty list, `check_dest`'s and `Tenants.require`'s of an unknown tenant. A
+source's own refusal before a request says it the same way, and core gives no helper for it, while
+core's `names_codes`, which checks an answer's codes after the call, says that upstream was asked
 (ADR-0045, amendment 2026-11-24). A task that refuses only after a request of the call words
 what was sent itself, and a refusal that names the read of another operation that the call sent,
 a count or a list of releases say, words it so, as a refusal after a count says that the count
-was sent and no data fetched (ADR-0054, amendment 2026-11-22). The subject of a decoder that
+was sent and no data fetched (ADR-0054, amendment 2026-11-22). `UnknownCode` for upstream's list
+says after its first sentence what the call sent, `Nothing was sent.` only where the list was kept
+from an earlier call (ADR-0074, decision 2). The subject of a decoder that
 reads a body without its response names no request either: it names the operation that its
 caller gives it, as core's `parse` names the `endpoint` that a wrapper passes (ADR-0030,
 decision 4; ADR-0043).
