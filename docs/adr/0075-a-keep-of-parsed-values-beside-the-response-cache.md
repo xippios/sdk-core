@@ -41,8 +41,11 @@ points here in a paragraph at its end.
    Where the response cache keeps the path too, the source states a `lifetime` no shorter than the
    one that `MemoryCache` gives the path: a hit of the cache carries the time of the first read, so
    past a shorter lifetime nothing is kept and every call parses again until the cache's entry
-   expires. Beyond the count the value kept first leaves first, and a hit does not change that
-   order. The bound is a count, since a parsed value has no cheap measure in bytes.
+   expires. Beside a path that `MemoryCache` keeps for the life of the process, `None`, no
+   `lifetime` is long enough and every call parses again once the keep's has passed, so the source
+   gives such a path a number of seconds in the cache before it keeps a parsed value beside it.
+   Beyond the count the value kept first leaves first, and a hit does not change that order. The
+   bound is a count, since a parsed value has no cheap measure in bytes.
 4. **A hit hands out the kept value itself.** No copy is made, so a caller that changes the value
    copies it first. The family's models are frozen, so that leaves a list or a mapping around them.
    The answer keeps its `retrieved_at`, so a hit and the miss that kept it carry one time, as a hit
