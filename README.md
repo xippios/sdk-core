@@ -893,15 +893,16 @@ it without case, and the `PackagedCodes` it returns checks an argument in one ca
 §5's refusal of an unknown code (ADR-0045). `check` takes one code or a list of codes, several
 values of one filter, and returns the value itself, so the task sends it, and records it in
 `meta.request`, as the caller gave it: under `fold_case=True` the caller's spelling, which
-upstream compares without case. A list is checked in its order and refused for its first code
-that the check refuses, and an empty list is refused, naming the codes the parameter takes. A
-task calls `check` before any request of the call, and each refusal says `Nothing was sent.`
-after its first sentence (ADR-0045, amendment 2026-11-24). A list's codes are text or integers,
-as its records hold them, and a value of the other type is refused with `InvalidRequestError`,
-never compared by its text: `"104"` for integer codes reads `Pass it as the integer 104.`, and
-another text names the codes that the source's `closest=` strategy names for it, such as
-`842 (USA)` for `"US"`, else the codes by name (ADR-0045, decision 4, amended 2026-11-22). So
-a strategy of integer codes takes a text as well, and returns no pair for one it does not read.
+upstream compares without case. A list is checked in its order and refused for its first code that
+the check refuses, and an empty list is refused, naming the codes the parameter takes. A task calls
+`check` before any request of the call, and each refusal says `Nothing was sent.` after its first
+sentence (ADR-0045, amendment 2026-11-24), except that one made after a look-up of the same call
+read a list names that list in its place (ADR-0074, decision 2). A list's codes are text or
+integers, as its records hold them, and a value of the other type is refused with
+`InvalidRequestError`, never compared by its text: `"104"` for integer codes reads `Pass it as the
+integer 104.`, and another text names the codes that the source's `closest=` strategy names for it,
+such as `842 (USA)` for `"US"`, else the codes by name (ADR-0045, decision 4, amended 2026-11-22).
+So a strategy of integer codes takes a text as well, and returns no pair for one it does not read.
 The refusal ends with the `reason=`, as `UnknownCode` does.
 
 ```python
@@ -971,13 +972,16 @@ list that it looks a code up in (conventions §8).
 
 `names_codes` on the task tells core where a call starts and ends. A refusal after a list was read,
 one of `check` among them, says so, `Upstream's regions list was read and nothing else was sent.`,
-and `Nothing was sent.` stands only where the call read none. A look-up awaited outside a decorated
-task knows of its own request alone, and no answer names its code. A task awaits its look-ups one
-after the other, since two awaited at once each read the list. The wrapper gives records, models or
-mappings under upstream's field names, a list of values as records of one field, as the reference
-refresh takes them; records that do not fit the declaration raise `ValidationError`. A source whose
-`params.py` cannot import its `api` takes the wrapper as an argument there, and the task hands it
-over:
+and `Nothing was sent.` stands only where the call read none. Core does not see the requests of
+another decorated task that the task awaited: from then on a refusal after a list was read says
+that alone, `Upstream's regions list was read.`, and one of `look_up` in a call that read none says
+`No list was read.`, so a task that awaits others looks its codes up itself first. A look-up
+awaited outside a decorated task knows of its own request alone, and no answer names its code. A
+task awaits its look-ups one after the other, since two awaited at once each read the list. The
+wrapper gives records, models or mappings under upstream's field names, a list of values as records
+of one field, as the reference refresh takes them; records that do not fit the declaration raise
+`ValidationError`. A source whose `params.py` cannot import its `api` takes the wrapper as an
+argument there, and the task hands it over:
 
 ```python
 # params.py

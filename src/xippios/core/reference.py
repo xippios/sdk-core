@@ -298,28 +298,37 @@ def _forget_kept_lists() -> None:
 class _Call:
     """What the look-ups of one call of a task did (ADR-0074, decisions 2 and 4)."""
 
-    __slots__ = ("names", "read")
+    __slots__ = ("names", "read", "tasks")
 
     def __init__(self) -> None:
         self.names: dict[tuple[PackagedCodes, str | int], str] = {}
         """Each code that a look-up admitted, with its declaration, to the name upstream gives."""
         self.read: list[str] = []
-        """The lists that a look-up read, in order, as a refusal names each. One that the
-        wrapper's client answered from its cache is among them, since an ``Answer`` does not say
-        so."""
+        """The lists that a look-up read, each once, in order, as a refusal names it. One that
+        the wrapper's client answered from its cache is among them, since an ``Answer`` does not
+        say so."""
+        self.tasks = 0
+        """The decorated tasks that began in the call: the one that opened it and each that it
+        awaited."""
 
     def sent(self, looked_up: str | None = None) -> str:
         """What the call sent so far, as a refusal says it, ``Nothing was sent.`` for nothing.
 
+        A task looks its codes up before any other request (conventions §5), so a call of one
+        task sent nothing else. Of the requests of the tasks that it awaited the call knows
+        nothing: from then on the text says which lists were read, and no more.
+
         ``looked_up`` is the list that the refusal names as upstream serves it, if it does, so
         that a call that read this one alone says ``The list was read``.
         """
+        alone = self.tasks < 2
         if not self.read:
-            return _UNSENT
+            return _UNSENT if alone else "No list was read."
         if self.read == [looked_up]:
-            return "The list was read and nothing else was sent."
-        lists = "list was" if len(self.read) == 1 else "lists were"
-        return f"Upstream's {_and(self.read)} {lists} read and nothing else was sent."
+            lists = "The list was"
+        else:
+            lists = f"Upstream's {_and(self.read)} {'lists were' if self.read[1:] else 'list was'}"
+        return f"{lists} read{' and nothing else was sent' if alone else ''}."
 
 
 _CALL: ContextVar[_Call | None] = ContextVar("xippios_core_call", default=None)
@@ -332,12 +341,14 @@ def _this_call() -> _Call:
 
 
 @contextmanager
-def _one_call() -> Iterator[None]:
-    """One call of a decorated task; a decorated task that it awaits is part of the same call."""
-    if _CALL.get() is not None:
-        yield
-        return
-    token = _CALL.set(_Call())
+def _one_call(*, stacked: bool) -> Iterator[None]:
+    """One call of a decorated task; a decorated task that it awaits is part of the same call.
+
+    ``stacked`` is a decorator over another of the same task, which the other counts.
+    """
+    call = _this_call()
+    call.tasks += not stacked
+    token = _CALL.set(call)
     try:
         yield
     finally:
@@ -523,9 +534,11 @@ class PackagedCodes:
                 reason and the source. Or the list is empty: the refusal names the codes
                 the parameter takes, then ``otherwise``.
         """
+        call = _this_call()
+        sent = call.sent() if call.read else _UNSENT  # as before where no look-up read a list
         codes: Sequence[object] = value if isinstance(value, list | tuple) else [value]
         if not codes:
-            raise self._empty(param, otherwise, sent=_this_call().sent())
+            raise self._empty(param, otherwise, sent=sent)
         for code in codes:
             plain = _plain(code)
             if self._canonical(plain) is None:
@@ -536,7 +549,7 @@ class PackagedCodes:
                     otherwise=otherwise,
                     strategy=closest,
                     reason=reason,
-                    sent=_this_call().sent(),
+                    sent=sent,
                 )
         return value
 
@@ -570,10 +583,13 @@ class PackagedCodes:
         passed and before any other request of the call, and counts one request more per list
         in the most that its description states (conventions §5, §8). ``names_codes`` on the
         task is what makes its look-ups those of one call: the answer names each code that
-        they admitted, and a refusal says which lists the call read. A look-up awaited outside
-        such a task knows of its own request alone, and no answer names its code. The list is
-        kept for every caller of the process, so a multi-tenant source looks no code up in a
-        list that differs between its tenants (conventions §7).
+        they admitted, and a refusal says which lists the call read and that nothing else was
+        sent. Once the task awaited another decorated task, whose requests the call does not
+        see, a refusal says which lists were read and no more, so a task that awaits others
+        looks its codes up itself first. A look-up awaited outside a decorated task knows of its
+        own request alone, and no answer names its code. The list is kept for every caller of
+        the process, so a multi-tenant source looks no code up in a list that differs between
+        its tenants (conventions §7).
 
         Args:
             param: As ``check`` takes it.
@@ -623,7 +639,8 @@ class PackagedCodes:
             return value
         served = self._kept()
         if served is None:
-            call.read.append(self._list_name)  # before the request: once sent, it is said
+            if self._list_name not in call.read:
+                call.read.append(self._list_name)  # before the request: once sent, it is said
             served = await self._read(fetch)
         names: dict[tuple[PackagedCodes, str | int], str] = {}
         for code in newer:
@@ -946,7 +963,7 @@ def _naming(task: Callable[..., Any], codes: Mapping[str, PackagedCodes]) -> Cal
 
         @functools.wraps(task)
         async def named_async(*args: Any, **kwargs: Any) -> Any:
-            with _one_call():
+            with _one_call(stacked=bool(inner)):
                 return answer(await task(*args, **kwargs), args, kwargs)
 
         wrapper = named_async
@@ -954,7 +971,7 @@ def _naming(task: Callable[..., Any], codes: Mapping[str, PackagedCodes]) -> Cal
 
         @functools.wraps(task)
         def named(*args: Any, **kwargs: Any) -> Any:
-            with _one_call():
+            with _one_call(stacked=bool(inner)):
                 return answer(task(*args, **kwargs), args, kwargs)
 
         twin = getattr(task, "async_fn", None)  # a sync facade's, which the adapters await
