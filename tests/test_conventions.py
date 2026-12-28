@@ -2439,9 +2439,9 @@ def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> 
         for name in expected:
             assert name in held[number], f"{PARTS}, decision {number}: no {name!r}"
     # Each changed record names the record in its status and points to it in a paragraph at its
-    # end; ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 takes none.
+    # end; ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 holds the one of #746.
     for record, decision, amended, what in (
-        (WAYS, 4, 0, "one of seven words"),
+        (WAYS, 4, 1, "one of seven words"),
         (BOUNDARY, 4, 2, "beside the cut of an answer over MCP"),
         ("ADR-0025", 5, 2, "the decoded view, the fifth head of the decision"),
     ):
