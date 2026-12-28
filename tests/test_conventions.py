@@ -2610,11 +2610,13 @@ def test_section_6_holds_a_keep_s_least_lifetime_in_the_words_of_its_record() ->
     # A keep shorter-lived than the cache's entry parses on every later call (the review of
     # https://github.com/xippios/sdk-core/pull/761).
     cited = f" ({KEEP}, decision 3)"
-    bounds, least = [s for s in re.split(r"(?<=\.) ", section(6)) if cited in s]
+    bounds, *least = [s for s in re.split(r"(?<=\.) ", section(6)) if cited in s]
     assert "`maxsize`" in bounds
-    for name in ("`lifetime`", "`MemoryCache`"):
-        assert name in least, f"§6: {least!r} does not name {name!r}"
-    assert least.replace(cited, "") in decisions(KEEP)[3]
+    named = [("`lifetime`", "`MemoryCache`"), ("`lifetime`", "`MemoryCache`", "`None`")]
+    for rule, names in zip(least, named, strict=True):
+        for name in names:
+            assert name in rule, f"§6: {rule!r} does not name {name!r}"
+        assert rule.replace(cited, "") in decisions(KEEP)[3]
 
 
 def test_the_record_of_the_keep_changes_one_decision_in_part_and_leaves_the_cache_s() -> None:
