@@ -171,20 +171,30 @@ async def test_an_answer_read_without_the_keep_is_parsed_again_on_a_hit(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(("lifetime", "parses"), [(60.0, 5), (3600.0, 1), (7200.0, 1)])
+@pytest.mark.parametrize(
+    ("cached", "lifetime", "after", "parses"),
+    [
+        (3600.0, 60.0, 60, 5),
+        (3600.0, 3600.0, 60, 1),
+        (3600.0, 7200.0, 60, 1),
+        (None, 60.0, 60, 5),
+        (None, 86400.0, 86400, 5),
+    ],
+)
 async def test_a_keep_beside_the_cache_parses_once_where_it_lives_no_shorter(
-    respx_mock: respx.MockRouter, lifetime: float, parses: int
+    respx_mock: respx.MockRouter, cached: float | None, lifetime: float, after: int, parses: int
 ) -> None:
     # A hit of the cache carries the time of the first read, so past a shorter lifetime the
-    # keep holds nothing until the cache's entry expires (ADR-0075, decision 3).
+    # keep holds nothing until the cache's entry expires, and an entry kept for the life of the
+    # process, `None`, outlives every keep (ADR-0075, decision 3).
     route = respx_mock.get(f"{BASE}/v1/regions").respond(200, json=[{"regionCode": "AF"}])
     clock = Clock()
-    cache = MemoryCache(lifetimes={"/v1/regions": 3600.0}, clock=clock)
+    cache = MemoryCache(lifetimes={"/v1/regions": cached}, clock=clock)
     config = ClientConfig(source="example", version="1", base_url=BASE, cache=cache)
     get_regions = Regions(AsyncClient(config), lifetime)
     get_regions.keep._clock = clock
     first = await get_regions()
-    for seconds in (30, 61, 62, 63, 64):
+    for seconds in (30, after + 1, after + 2, after + 3, after + 4):
         clock.now = first.retrieved_at.timestamp() + seconds
         assert await get_regions() == first
     assert (route.call_count, get_regions.parses) == (1, parses)
