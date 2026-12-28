@@ -231,10 +231,10 @@ class NamedBy:
 
     With a list, every ``Result`` whose data holds the record names each code of the field in
     ``meta.names`` under the field's name, so every task that returns the model is named, and a
-    code that the list lacks is left out of the map and said in a note of ``meta.notes``. With a
-    field, the name stands on the record beside its code, in upstream's words, and ``meta.names``
-    takes nothing for it. A field holds one code, text or an integer, or a list of them, and
-    ``None`` holds none.
+    code that the list lacks and no look-up of the call admitted (``PackagedCodes.look_up``) is
+    left out of the map and said in a note of ``meta.notes``. With a field, the name stands on
+    the record beside its code, in upstream's words, and ``meta.names`` takes nothing for it. A
+    field holds one code, text or an integer, or a list of them, and ``None`` holds none.
 
     Attributes:
         by: The list, a ``PackagedCodes``, e.g. ``REGIONS``; or the name of the field that holds
@@ -479,15 +479,17 @@ class _Names:
         else:
             self.names.setdefault(field, {}).setdefault(text, " ".join(name.split()) or text)
 
-    def notes(self) -> list[str]:
+    def notes(self, held: Mapping[str, Mapping[str, str]]) -> list[str]:
         """One sentence per field and list that lacks a code (ADR-0067, decision 7).
 
         A code that another list names under the field's name, as the answer is read whole,
-        stands in ``meta.names`` and is no gap.
+        stands in ``meta.names`` and is no gap. Nor is one that the answer's ``meta.names``,
+        ``held``, names already: an answer read again after its call keeps the name of a code
+        that a look-up of the call admitted (ADR-0074, decision 4).
         """
         notes = []
         for (field, listed), texts in self.lacking.items():
-            named = self.names.get(field, {})
+            named = {**held.get(field, {}), **self.names.get(field, {})}
             codes = [code for code in texts if code not in named]
             if not codes:
                 continue
@@ -547,13 +549,14 @@ class ResultMeta(BaseModel):
             list holds, e.g. ``{"country_code": {"CN": "Comoros"}}``: a request's code under
             its text as the caller gave it, which ``names_codes`` fills, and a record's under
             its text as upstream sent it, which the ``Result`` fills from the model's
-            ``NamedBy`` (ADR-0067, decisions 2, 3 and 6). Empty for an answer without such a
-            code, and left out of a dump while it is empty.
+            ``NamedBy`` (ADR-0067, decisions 2, 3 and 6). A code that a look-up of the call
+            admitted has the name that upstream's own list holds (ADR-0074, decision 4). Empty
+            for an answer without such a code, and left out of a dump while it is empty.
         notes: One sentence per fact that the task says about its answer and that neither
             a record nor another field states, e.g. the periods a series passed over, or a
-            record's code that its list does not name (ADR-0067, decisions 1 and 7). Empty
-            by default, and left out of a dump while it is empty, so an answer without a
-            note dumps as it did before the field.
+            record's code that ``names`` leaves out (ADR-0067, decisions 1 and 7). Empty by
+            default, and left out of a dump while it is empty, so an answer without a note
+            dumps as it did before the field.
 
     Raises:
         pydantic.ValidationError: A field the model does not define; a naive
@@ -719,10 +722,10 @@ class Result[T](BaseModel):
     Built or validated, it names the codes of the records its data holds where their model
     marks a code field with ``NamedBy(<list>)``: each code with its name in ``meta.names``
     under the field's name, beside the names already there, and one note in ``meta.notes``
-    per field for the codes its list lacks (ADR-0067, decisions 6 and 7). A record is read
-    in the data, in a list, a tuple, a set or a mapping's values, and in the fields of a
-    record whose annotation names a model. ``meta`` is then a new ``ResultMeta``, so the
-    object the task passed is not changed.
+    per field for the codes its list lacks and no look-up of the call admitted (ADR-0067,
+    decisions 6 and 7; ADR-0074, decision 4). A record is read in the data, in a list, a tuple,
+    a set or a mapping's values, and in the fields of a record whose annotation names a model.
+    ``meta`` is then a new ``ResultMeta``, so the object the task passed is not changed.
 
     Raises:
         TypeError: A model of the data marks a field wrongly with ``NamedBy``.
@@ -735,7 +738,7 @@ class Result[T](BaseModel):
     def _names_of_the_records(self) -> Self:
         found = _Names()
         found.read(self.data)
-        notes = [note for note in found.notes() if note not in self.meta.notes]
+        notes = [note for note in found.notes(self.meta.names) if note not in self.meta.notes]
         names = {
             field: {**codes, **self.meta.names.get(field, {})}
             for field, codes in found.names.items()

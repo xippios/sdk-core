@@ -755,8 +755,9 @@ list with core's one check, `check(param, value)` of the list's declaration
 `PackagedList.codes(code, name, fold_case=...)`, which takes one code or a list of codes,
 several values of one filter, and returns the value as the caller gave it or raises
 `UnknownCode` for the first code that the list lacks, and refuses an empty list (ADR-0045,
-amendment 2026-11-24). Core's look-up stands beside `check` and is awaited, and `check` stays
-for a source that has no list of upstream's to read (ADR-0074, decision 3).
+amendment 2026-11-24). Core's look-up, `look_up(param, value, fetch)`, stands beside `check` and
+is awaited, and `check` stays for a source that has no list of upstream's to read (ADR-0074,
+decision 3).
 A task calls `check` before any request of the call, so that its
 refusal's `Nothing was sent.` is true, and a source loops over no codes to check each.
 A task makes a look-up before any other request of the call, and no refusal of the call says
