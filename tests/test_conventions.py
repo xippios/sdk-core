@@ -2518,9 +2518,18 @@ LOOK_UP_RULES = [
     pytest.param(
         4, 5, ("`origin`", "`packaged`", "`upstream`", "`meta.retrieved_at`"), id="s4-origin"
     ),
-    pytest.param(4, 4, ("`names_codes`", "§5", "ADR-0067, decisions 3 and 4"), id="s4-a-request"),
-    pytest.param(4, 4, ("NamedBy(REGIONS)", "§5", "ADR-0067, decisions 6 and 7"), id="s4-a-record"),
+    pytest.param(4, 5, ("`origin`", "one way", "no such task has to"), id="s4-no-duty"),
+    pytest.param(
+        4, 4, ("`names_codes`", "§5) of the call", "ADR-0067, decisions 3 and 4"), id="s4-a-request"
+    ),
+    pytest.param(
+        4,
+        4,
+        ("NamedBy(REGIONS)", "§5) of the call", "ADR-0067, decisions 6 and 7"),
+        id="s4-a-record",
+    ),
     pytest.param(4, 4, ("`meta.names`", "upstream's list", "withheld"), id="s4-the-kept-name"),
+    pytest.param(4, 4, ("`meta.names`", "an earlier call"), id="s4-a-list-kept-before"),
     pytest.param(5, 1, ("upstream's list", "a day", "no argument"), id="s5-the-look-up"),
     pytest.param(5, 1, ("no request", "one request", "§8"), id="s5-its-cost"),
     pytest.param(5, 1, ("`check`", "hint table", "other type", "empty list"), id="s5-no-code"),
@@ -2562,9 +2571,15 @@ def test_the_record_of_the_look_up_changes_five_records_in_part() -> None:
         1: ("a day", "`retrieved_at`", "changes ADR-0041, decision 8", LOOK_UP_QUESTION),
         2: ("`UnknownCode`", "`Nothing was sent.`", LOOK_UP_QUESTION),
         3: ("`check`", "changes ADR-0045, decision 2", LOOK_UP_QUESTION),
-        4: ("`names_codes`", "`meta.names`", "changes ADR-0067, decisions 2, 4 and 7"),
+        4: (
+            "`names_codes`",
+            "`meta.names`",
+            "a list kept from an earlier call",
+            "changes ADR-0067, decisions 2, 4 and 7",
+        ),
         5: (
             "`origin`",
+            "no such task has to",
             "`packaged`, the default",
             "`upstream`",
             "`meta.retrieved_at`",
@@ -2576,13 +2591,18 @@ def test_the_record_of_the_look_up_changes_five_records_in_part() -> None:
     for number, expected in names.items():
         for name in expected:
             assert name in held[number], f"{LOOK_UP}, decision {number}: no {name!r}"
+    # What a source pages stays: a list read by `origin="upstream"` is the case of the response
+    # cache that §8 names, and the record adds no other (ADR-0061, decision 9).
+    (paged,) = (c for c in consequences(LOOK_UP) if "ADR-0061, decision 9" in c)
+    for name in ("conventions §8", "the client's cache", "stays unpaged"):
+        assert name in paged, f"{LOOK_UP}'s consequence on paging: no {name!r}"
     # Each changed record names the record in its status, once per decision, and points to it in
     # a paragraph at its end, by the question that decided the change.
     for record, changed, question, what in (
         ("ADR-0041", (8,), LOOK_UP_QUESTION, "decisions 1 and 2, changes decision 8 in part"),
         ("ADR-0045", (2,), LOOK_UP_QUESTION, "decision 3, changes decision 2 in part"),
         (WAYS, (4,), ORIGIN_QUESTION, "decision 5, changes decision 4 in part"),
-        ("ADR-0067", (2, 4, 7), LOOK_UP_QUESTION, "changes decisions 2, 4 and 7 in part"),
+        ("ADR-0067", (2, 4, 7), LOOK_UP_QUESTION, "a look-up of the call admitted"),
         (PARTS, (1,), ORIGIN_QUESTION, "decision 5, changes decision 1 in part"),
     ):
         status = [f"Decision {n} changed in part by {LOOK_UP} ({LOOK_UP_DATE})" for n in changed]
