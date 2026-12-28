@@ -2606,6 +2606,17 @@ def test_each_rule_of_the_keep_is_one_sentence_that_cites_its_decision(
         assert name in rule, f"§{number}: {rule!r} does not name {name!r}"
 
 
+def test_section_6_holds_a_keep_s_least_lifetime_in_the_words_of_its_record() -> None:
+    # A keep shorter-lived than the cache's entry parses on every later call (the review of
+    # https://github.com/xippios/sdk-core/pull/761).
+    cited = f" ({KEEP}, decision 3)"
+    bounds, least = [s for s in re.split(r"(?<=\.) ", section(6)) if cited in s]
+    assert "`maxsize`" in bounds
+    for name in ("`lifetime`", "`MemoryCache`"):
+        assert name in least, f"§6: {least!r} does not name {name!r}"
+    assert least.replace(cited, "") in decisions(KEEP)[3]
+
+
 def test_the_record_of_the_keep_changes_one_decision_in_part_and_leaves_the_cache_s() -> None:
     records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
     assert records[KEEP]["decided_by"] == KEEP_QUESTION
