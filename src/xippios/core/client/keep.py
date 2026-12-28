@@ -53,9 +53,12 @@ class ParsedKeep[T]:
 
     The source states both bounds. A value is dropped once its lifetime, counted from the
     ``retrieved_at`` of its answer, has passed, at the next ``get`` or ``set`` of any key.
-    Beyond ``maxsize`` values the one kept first leaves first, and a hit does not change that
-    order. A parsed value has no cheap measure in bytes, so the source chooses the count by
-    the size of one value.
+    Where the response cache keeps the path too, the source states a ``lifetime`` no shorter
+    than the one that ``MemoryCache`` gives the path: a hit of the cache carries the time of
+    the first read, so past a shorter lifetime nothing is kept and every call parses again
+    until the cache's entry expires. Beyond ``maxsize`` values the one kept first leaves
+    first, and a hit does not change that order. A parsed value has no cheap measure in bytes,
+    so the source chooses the count by the size of one value.
 
     The testing plugin clears every instance before and after each test not marked ``live``
     (ADR-0075, decision 5).

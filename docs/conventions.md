@@ -904,9 +904,13 @@ and recorded in `meta.request`, as the caller gave it.
   a file's name say, and asks the keep before its request, so that a hit sends nothing and parses
   nothing (ADR-0075, decision 2). It states both bounds, which have no default: `lifetime`, the
   seconds counted from the answer's `retrieved_at`, and `maxsize`, the count of values beyond which
-  the one kept first leaves first (ADR-0075, decision 3). A hit hands out the kept value itself,
-  with the `retrieved_at` that it was kept with, so a caller that changes the value copies it first
-  (ADR-0075, decision 4), and core's README shows a wrapper that keeps what it parsed.
+  the one kept first leaves first (ADR-0075, decision 3). Where the response cache keeps the path
+  too, the source states a `lifetime` no shorter than the one that `MemoryCache` gives the path: a
+  hit of the cache carries the time of the first read, so past a shorter lifetime nothing is kept
+  and every call parses again until the cache's entry expires (ADR-0075, decision 3). A hit hands
+  out the kept value itself, with the `retrieved_at` that it was kept with, so a caller that changes
+  the value copies it first (ADR-0075, decision 4), and core's README shows a wrapper that keeps
+  what it parsed.
 - A file is downloaded, never held in memory, with the client's `download(url, dest, *,
   params=None, headers=None, auth=...) -> Downloaded`, which streams the body to `dest` and
   never touches the response cache (ADR-0040, decision 1), and a task that sends a request

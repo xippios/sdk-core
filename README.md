@@ -472,7 +472,10 @@ leaves first, whether or not it was read since. A hit hands out the kept value i
 and `clear()` drops every value. The client neither reads nor fills a keep. A wrapper of a JSON
 list asks the keep first too, then calls
 `get_answer(path, parse=list[Region], endpoint="regions")` and hands its answer to `set`, so a
-list that fails its model raises before it is kept.
+list that fails its model raises before it is kept. Where the response cache keeps the path too,
+the source states a `lifetime` no shorter than the one that `MemoryCache` gives the path: a hit
+of the cache carries the time of the first read, so past a shorter lifetime nothing is kept and
+every call parses again until the cache's entry expires.
 
 The hooks are plain callables on `ClientConfig` (`before_request` may be async) for
 anything else that has to see each call or each response. `before_request` runs once per
