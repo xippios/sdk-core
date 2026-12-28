@@ -1,6 +1,6 @@
 # ADR-0067: What the envelope carries: notes, the names of codes and integers
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/478 · Supersedes ADR-0056
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/478 · Supersedes ADR-0056 · Decision 2 changed in part by ADR-0074 (2026-12-28) · Decision 4 changed in part by ADR-0074 (2026-12-28) · Decision 7 changed in part by ADR-0074 (2026-12-28)
 
 ## Context
 
@@ -140,3 +140,9 @@ the same, named in its decision.
   its tasks, and an answer of records is read once more at its `Result`: about 8 ms for 1,875
   records of 125 countries with two marked fields, the size of sdk-usda-psd's largest answer, and
   under 1 ms for as many records with no mark, measured on one machine.
+
+ADR-0074 (https://github.com/xippios/sdk-core/issues/743), decision 4, changes decisions 2, 4 and 7
+in part: a code that the packaged list lacks and that a look-up admitted takes its name from
+upstream's own list as the look-up kept it, among the request's codes and among the records' alike,
+so that its answer is not withheld and no note names it as left out. The rest of the three decisions
+and the other decisions stand as written.

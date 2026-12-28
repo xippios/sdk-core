@@ -814,7 +814,9 @@
       "supersedes": [
         "ADR-0022"
       ],
-      "other": [],
+      "other": [
+        "Decision 8 changed in part by ADR-0074 (2026-12-28)"
+      ],
       "superseded_by": null
     },
     {
@@ -895,7 +897,9 @@
       ],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 2 changed in part by ADR-0074 (2026-12-28)"
+      ],
       "superseded_by": null
     },
     {
@@ -1213,7 +1217,8 @@
       "amends": [],
       "supersedes": [],
       "other": [
-        "Decision 4 changed in part by ADR-0073 (2026-12-19)"
+        "Decision 4 changed in part by ADR-0073 (2026-12-19)",
+        "Decision 4 changed in part by ADR-0074 (2026-12-28)"
       ],
       "superseded_by": null
     },
@@ -1318,7 +1323,11 @@
       "supersedes": [
         "ADR-0056"
       ],
-      "other": [],
+      "other": [
+        "Decision 2 changed in part by ADR-0074 (2026-12-28)",
+        "Decision 4 changed in part by ADR-0074 (2026-12-28)",
+        "Decision 7 changed in part by ADR-0074 (2026-12-28)"
+      ],
       "superseded_by": null
     },
     {
@@ -1404,6 +1413,22 @@
       "status": "Accepted",
       "date": "2026-12-19",
       "decided_by": "https://github.com/xippios/sdk-core/issues/727",
+      "amended": [],
+      "amends": [],
+      "supersedes": [],
+      "other": [
+        "Decision 1 changed in part by ADR-0074 (2026-12-28)"
+      ],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0074",
+      "number": 74,
+      "title": "A look-up on a miss of the packaged list, and the origin of a list task",
+      "path": "docs/adr/0074-a-look-up-on-a-miss-of-the-packaged-list-and-the-origin-of-a.md",
+      "status": "Accepted",
+      "date": "2026-12-28",
+      "decided_by": "https://github.com/xippios/sdk-core/issues/743, https://github.com/xippios/sdk-core/issues/745",
       "amended": [],
       "amends": [],
       "supersedes": [],

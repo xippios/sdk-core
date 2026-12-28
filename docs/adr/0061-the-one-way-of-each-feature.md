@@ -1,6 +1,6 @@
 # ADR-0061: The one way of each feature
 
-Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Decision 4 changed in part by ADR-0073 (2026-12-19)
+Status: Accepted · Date: 2026-11-24 · Decided by https://github.com/xippios/sdk-core/issues/474 · Decision 4 changed in part by ADR-0073 (2026-12-19) · Decision 4 changed in part by ADR-0074 (2026-12-28)
 
 ## Context
 
@@ -118,3 +118,8 @@ or of the characters of one text, counted from 0, and `include_<field>`, a `bool
 by default, for a field of the answer that the package leaves out unless asked. Its decision 2
 keeps the refusal of decision 9 for a task that takes `start`. The rest of decision 4 and the
 other decisions stand as written.
+
+ADR-0074 (https://github.com/xippios/sdk-core/issues/745), decision 5, changes decision 4 in part
+once more: an argument that upstream does not take is one of eight words, the seven that ADR-0073,
+decision 1, leaves and `origin` on a list task, with the values `packaged`, the default, and
+`upstream`. The rest of decision 4 and the other decisions stand as written.

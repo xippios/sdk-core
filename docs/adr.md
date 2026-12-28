@@ -53,6 +53,7 @@ records in `docs/adr/`. A record changes, and this file follows when the script 
 - <a id="0071"></a>[ADR-0071](adr/0071-a-json-writer-for-put-and-one-for-patch-beside-post-json.md): A JSON writer for PUT and one for PATCH beside post_json · Accepted · 2026-12-04
 - <a id="0072"></a>[ADR-0072](adr/0072-the-host-s-leave-from-the-family-s-public-packages.md): The host's leave from the family's public packages · Accepted · 2026-12-14 · amended 2026-12-14
 - <a id="0073"></a>[ADR-0073](adr/0073-a-package-s-own-parts-of-one-answer-a-field-on-request-and.md): A package's own parts of one answer, a field on request and the text of an HTML part · Accepted · 2026-12-19
+- <a id="0074"></a>[ADR-0074](adr/0074-a-look-up-on-a-miss-of-the-packaged-list-and-the-origin-of-a.md): A look-up on a miss of the packaged list, and the origin of a list task · Accepted · 2026-12-28
 
 The superseded records follow, kept as written: the record that each status names holds its decision now.
 

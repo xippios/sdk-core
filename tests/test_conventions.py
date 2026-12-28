@@ -2405,11 +2405,16 @@ def test_section_14_s_opening_points_to_the_fourth_sentence_s_exception() -> Non
         assert name in opening, f"§14: {opening!r} does not name {name!r}"
 
 
-def last_paragraph(record: str) -> str:
-    """The last paragraph of a record under `docs/adr/`, on one line."""
+def pointer_to(by: str, record: str) -> str:
+    """The paragraph at the end of `record` that points to the record `by`, on one line.
+
+    Each later record that changes `record` in part adds its own, so another may follow it.
+    """
     (path,) = (ROOT / "docs" / "adr").glob(f"{record.removeprefix('ADR-')}-*.md")
-    paragraphs = [p for p in path.read_text(encoding="utf-8").split("\n\n") if p.strip()]
-    return flat(paragraphs[-1])
+    paragraphs = [flat(p) for p in path.read_text(encoding="utf-8").split("\n\n") if p.strip()]
+    (at,) = (n for n, paragraph in enumerate(paragraphs) if paragraph.startswith(f"{by} ("))
+    assert all(p.startswith("ADR-") for p in paragraphs[at:]), f"{record}: {by} is not at its end"
+    return paragraphs[at]
 
 
 def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> None:
@@ -2432,18 +2437,17 @@ def test_the_record_of_a_package_s_own_parts_changes_three_records_in_part() -> 
     for number, expected in names.items():
         for name in expected:
             assert name in held[number], f"{PARTS}, decision {number}: no {name!r}"
-    # Each changed record names the record in its status and points to it in its last paragraph;
-    # ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 takes none.
+    # Each changed record names the record in its status and points to it in a paragraph at its
+    # end; ADR-0060 and ADR-0025 keep their two amendments, and ADR-0061 takes none.
     for record, decision, amended, what in (
         (WAYS, 4, 0, "one of seven words"),
         (BOUNDARY, 4, 2, "beside the cut of an answer over MCP"),
         ("ADR-0025", 5, 2, "the decoded view, the fifth head of the decision"),
     ):
-        assert records[record]["other"] == [
-            f"Decision {decision} changed in part by {PARTS} ({PARTS_DATE})"
-        ], record
+        status = f"Decision {decision} changed in part by {PARTS} ({PARTS_DATE})"
+        assert records[record]["other"][0] == status, record
         assert len(records[record]["amended"]) == amended, f"{record} keeps its amendments"
-        pointer = last_paragraph(record)
+        pointer = pointer_to(PARTS, record)
         assert pointer.startswith(f"{PARTS} ({PARTS_QUESTION})"), f"{record}: {pointer[:60]!r}"
         assert what in pointer, f"{record}'s pointer does not say {what!r}"
         assert pointer.endswith("stand as written."), f"{record}: {pointer[-60:]!r}"

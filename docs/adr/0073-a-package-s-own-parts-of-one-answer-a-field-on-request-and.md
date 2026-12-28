@@ -1,6 +1,6 @@
 # ADR-0073: A package's own parts of one answer, a field on request and the text of an HTML part
 
-Status: Accepted · Date: 2026-12-19 · Decided by https://github.com/xippios/sdk-core/issues/727
+Status: Accepted · Date: 2026-12-19 · Decided by https://github.com/xippios/sdk-core/issues/727 · Decision 1 changed in part by ADR-0074 (2026-12-28)
 
 ## Context
 
@@ -87,3 +87,7 @@ rule can be quoted with the one decision that states it, and each of the three r
   that pages upstream itself, stands as written: decision 2 keeps that refusal.
 - A source that takes none of the new words changes nothing, since the rule admits what it did not
   and refuses nothing that a source does. The release is a patch of core (conventions §12).
+
+ADR-0074 (https://github.com/xippios/sdk-core/issues/745), decision 5, changes decision 1 in part:
+`origin` on a list task is the eighth word beside the seven. The rest of decision 1 and the other
+decisions stand as written.
