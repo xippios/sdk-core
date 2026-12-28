@@ -424,6 +424,85 @@ def test_unknown_code_names_a_bare_code_once_and_no_command_of_a_maintainer() ->
     assert "Did you mean 99? " in str(by_id)
 
 
+READ = datetime(2026, 12, 28, 21, 5, tzinfo=UTC)
+"""When a source read upstream's own list, in the call or in one before it."""
+
+
+def test_unknown_code_of_a_packaged_list_keeps_its_words() -> None:
+    # The refusal before a request reads as it did before a list read live had words of its own
+    # (https://github.com/xippios/sdk-core/issues/743).
+    error = UnknownCode(
+        "commodity_code",
+        "1705",
+        list_name="commodities",
+        fetched=FETCHED,
+        closest=[("0410000", "Wheat")],
+    )
+    assert str(error) == (
+        "'1705' is not a commodity_code in the packaged commodities list (fetched 2026-10-23). "
+        "Nothing was sent. Did you mean 0410000 (Wheat)? If upstream added it since, the "
+        "packaged list is out of date."
+    )
+
+
+def test_unknown_code_of_a_live_list_names_it_as_upstream_serves_it_and_the_day() -> None:
+    # The code of the test above, which upstream's own list lacks too
+    # (https://github.com/xippios/sdk-core/issues/743).
+    closest = [("0410000", "Wheat")]
+    error = UnknownCode.from_live_list(
+        "commodity_code",
+        "1705",
+        list_name="commodities",
+        read=READ,
+        sent="The list was read and nothing else was sent.",
+        closest=closest,
+        source="example",
+    )
+    assert type(error) is UnknownCode
+    assert str(error) == (
+        "'1705' is not a commodity_code in the commodities list as upstream serves it (read "
+        "2026-12-28). The list was read and nothing else was sent. Did you mean 0410000 (Wheat)?"
+    )
+    assert (error.param, error.value, error.fetched) == ("commodity_code", "1705", READ)
+    assert (error.list_name, error.source) == ("commodities", "example")
+    assert error.closest == tuple(closest)
+    for clone in [copy.copy(error), copy.deepcopy(error), *_pickled(error)]:
+        assert str(clone) == str(error)
+        assert clone.args == (str(error),)
+        assert vars(clone) == vars(error)
+
+
+def test_unknown_code_of_a_live_list_says_what_was_sent_in_its_callers_words() -> None:
+    # A source that ships no list says which requests the call sent before the refusal
+    # (https://github.com/xippios/sdk-core/issues/684), and a list kept from an earlier call
+    # sent none.
+    sent = "Upstream was asked for the structure and the list, and no data was fetched."
+    error = UnknownCode.from_live_list(
+        "item",
+        999,
+        list_name="crops item",
+        read=READ,
+        sent=sent,
+        closest=[(99, "Other")],
+        hint="list_codes lists them.",
+        reason="Upstream answers an unknown code with an empty result.",
+    )
+    assert str(error) == (
+        "999 is not an item in the crops item list as upstream serves it (read 2026-12-28). "
+        f"{sent} list_codes lists them. Upstream answers an unknown code with an empty result."
+    )
+    kept = UnknownCode.from_live_list(
+        "item", "x", list_name="crops item", read=READ, sent="Nothing was sent."
+    )
+    assert str(kept) == (
+        "'x' is not an item in the crops item list as upstream serves it (read 2026-12-28). "
+        "Nothing was sent."
+    )
+    for refusal in (error, kept):
+        assert "packaged" not in str(refusal)
+        assert "out of date" not in str(refusal)
+
+
 def test_query_too_large_words_the_count_the_limit_and_what_narrows_the_query() -> None:
     # A source's gate on its countOnly count (ADR-0053, decision 1).
     narrow = "Split by period (max 12 per call), then by reporter."
