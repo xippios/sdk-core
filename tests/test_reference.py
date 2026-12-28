@@ -1,20 +1,40 @@
+"""The packaged lists (ADR-0041), and the look-up on a miss of one of them (ADR-0074).
+
+The check of an argument and the declaration's index have their tests in
+``tests/test_packaged_codes.py``, and the names of an answer's codes theirs in
+``tests/test_code_names.py``. Every list here, packaged or served by upstream, is shaped by hand
+for the invented source ``example``, whose wrapper ``Served`` counts its requests.
+"""
+
 import importlib
 import json
 import sys
-from datetime import UTC, datetime
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 import pytest
+import respx
 from pydantic import Field
 
-from xippios.core.errors import ValidationError
-from xippios.core.models import UpstreamModel
+from xippios.core.client import Answer, AsyncClient, ClientConfig, RetryPolicy
+from xippios.core.errors import (
+    InvalidRequestError,
+    UnknownCode,
+    UpstreamError,
+    ValidationError,
+)
+from xippios.core.models import Result, ResultMeta, UpstreamModel, utcnow
 from xippios.core.reference import (
+    PackagedCodes,
     PackagedList,
     _read_text,
     closest,
     load_json,
     matches,
+    names_codes,
     nearest,
 )
 
@@ -238,3 +258,390 @@ def test_nearest_refuses_an_n_below_one_and_a_code_that_is_no_integer() -> None:
         nearest(999, INTEGER_CODES, n=0)
     with pytest.raises(ValueError, match=r"the code 'R04' of codes is not an integer"):
         nearest(4, {"R04": "South America"})
+
+
+# The look-up on a miss: a code that the packaged list lacks is looked up in the list that
+# upstream serves, read once through the source's wrapper and kept a day (ADR-0074, decisions 1
+# to 3; https://github.com/xippios/sdk-core/issues/686).
+
+
+class Region(UpstreamModel):
+    region_code: str = Field(validation_alias="regionCode")
+    region_name: str | None = Field(validation_alias="regionName")
+
+
+R1 = {"regionCode": "R1", "regionName": "North"}
+R2 = {"regionCode": "R2", "regionName": "South"}
+R8 = {"regionCode": "R8", "regionName": "Lakes"}
+R9 = {"regionCode": "R9", "regionName": "Highlands"}
+"""The regions: the packaged list holds the first two, and upstream serves all four."""
+
+
+def declared(param: str, code: str, name: str | None, *records: Any, **options: Any) -> Any:
+    """A packaged list declared anew, for which no look-up kept a list yet."""
+    packaged = PackagedList(
+        param=param,
+        endpoint=f"list{param.capitalize()}",
+        fetched=datetime(2026, 10, 23, tzinfo=UTC),
+        records=list(records),
+    )
+    return packaged.codes(code, name, source="example", **options)
+
+
+def regions() -> PackagedCodes:
+    codes: PackagedCodes = declared("regions", "regionCode", "regionName", R1, R2)
+    return codes
+
+
+class Served:
+    """A wrapper of a list as upstream serves it: a call is one request, which it counts.
+
+    ``age`` is how long before the call the answer was retrieved, as the response cache of the
+    wrapper's client may hold one.
+    """
+
+    def __init__(self, *records: Mapping[str, Any], age: timedelta = timedelta(0)) -> None:
+        self.records = records or (R1, R2, R8, R9)
+        self.age = age
+        self.requests = 0
+
+    async def __call__(self) -> Answer[Sequence[Mapping[str, Any]]]:
+        self.requests += 1
+        return Answer(self.records, utcnow() - self.age)
+
+
+class Member(StrEnum):
+    NORTH = "R1"
+    HIGHLANDS = "R9"
+
+
+@pytest.mark.anyio
+async def test_a_look_up_of_listed_codes_sends_nothing_and_returns_the_value_given() -> None:
+    codes, served = regions(), Served()
+    given = ["R1", "R2"]
+    assert await codes.look_up("region_code", given, served) is given
+    assert await codes.look_up("region_code", "R2", served) == "R2"
+    assert await codes.look_up("region_code", Member.NORTH, served) is Member.NORTH
+    assert served.requests == 0
+
+
+@pytest.mark.anyio
+async def test_a_miss_sends_one_request_and_a_second_miss_none(
+    respx_mock: respx.MockRouter,
+) -> None:
+    # Through a client and a wrapper as a source writes them, so the requests are counted where
+    # they leave. The client has no cache: the declaration keeps the list.
+    client = AsyncClient(
+        ClientConfig(source="example", version="0.1.0", base_url="https://api.example.test")
+    )
+    route = respx_mock.get("https://api.example.test/v1/regions").respond(json=[R1, R2, R8, R9])
+
+    async def get_regions() -> Answer[list[Region]]:
+        return await client.get_answer("/v1/regions", parse=list[Region], endpoint="listRegions")
+
+    codes = regions()
+    given = ["R9", "R1", "R8"]
+    assert await codes.look_up("region_code", given, get_regions) is given
+    assert route.call_count == 1, "one request for the list, however many codes are new"
+    assert await codes.look_up("region_code", "R9", get_regions) == "R9"
+    assert await codes.look_up("region_code", Member.HIGHLANDS, get_regions) is Member.HIGHLANDS
+    with pytest.raises(UnknownCode):
+        await codes.look_up("region_code", "R7", get_regions)
+    assert route.call_count == 1, "none again while the list is kept"
+    await client.aclose()
+
+
+@pytest.mark.anyio
+async def test_a_code_that_upstreams_list_lacks_too_is_refused_naming_that_list() -> None:
+    codes, served = regions(), Served()
+    today = f"{utcnow():%Y-%m-%d}"
+    listed = f"in the regions list as upstream serves it (read {today})."
+    reason = "Example answers an unknown code with an empty list."
+    with pytest.raises(UnknownCode) as info:
+        await codes.look_up("region_code", "Highland", served, reason=reason)
+    assert str(info.value) == (
+        f"'Highland' is not a region_code {listed} The list was read and nothing else was sent. "
+        f"Did you mean R9 (Highlands)? {reason}"
+    ), "the closest code is one that the packaged list lacks"
+    error = info.value
+    assert (error.param, error.value, error.list_name) == ("region_code", "Highland", "regions")
+    assert (error.closest, error.source) == ((("R9", "Highlands"),), "example")
+    # The kept list refuses a second code without a request, so nothing was sent.
+    with pytest.raises(UnknownCode) as kept:
+        await codes.look_up(
+            "region_code", ["R9", "?"], served, otherwise="list_regions lists them."
+        )
+    assert str(kept.value) == (
+        f"'?' is not a region_code {listed} Nothing was sent. list_regions lists them."
+    )
+    assert kept.value.fetched == error.fetched, "the day of the read that brought the list"
+    assert served.requests == 1
+
+
+@pytest.mark.anyio
+async def test_a_look_up_asks_the_sources_strategy_for_the_codes_of_upstreams_list() -> None:
+    asked: list[tuple[object, dict[Any, str]]] = []
+
+    def by_digits(value: Any, names: Mapping[Any, str]) -> list[tuple[Any, str]]:
+        asked.append((value, dict(names)))
+        return [("R9", names["R9"])]
+
+    with pytest.raises(UnknownCode, match=r"Did you mean R9 \(Highlands\)\?$"):
+        await regions().look_up(
+            "region_code", "99", Served(), closest=by_digits, otherwise="never shown"
+        )
+    assert asked == [("99", {"R1": "North", "R2": "South", "R8": "Lakes", "R9": "Highlands"})]
+
+
+@pytest.mark.anyio
+async def test_a_list_is_kept_a_day_from_the_time_it_was_retrieved() -> None:
+    codes, served = regions(), Served(age=timedelta(hours=23, minutes=59))
+    for _ in range(2):
+        assert await codes.look_up("region_code", "R9", served) == "R9"
+    assert served.requests == 1
+    # An answer that the client's cache held for a day already serves its own call and is no
+    # list kept for the next.
+    old, a_day_ago = regions(), Served(age=timedelta(days=1))
+    for sent in (1, 2):
+        assert await old.look_up("region_code", "R9", a_day_ago) == "R9"
+        assert a_day_ago.requests == sent
+
+
+@pytest.mark.anyio
+async def test_two_declarations_keep_a_list_each() -> None:
+    served = Served()
+    for codes in (regions(), regions()):
+        assert await codes.look_up("region_code", "R9", served) == "R9"
+    assert served.requests == 2
+
+
+@pytest.mark.anyio
+async def test_an_error_of_the_look_up_s_own_request_is_raised_as_it_is(
+    respx_mock: respx.MockRouter,
+) -> None:
+    client = AsyncClient(
+        ClientConfig(
+            source="example",
+            version="0.1.0",
+            base_url="https://api.example.test",
+            retry=RetryPolicy(max_attempts=1),
+        )
+    )
+    route = respx_mock.get("https://api.example.test/v1/regions")
+    route.side_effect = [respx.MockResponse(503), respx.MockResponse(200, json=[R1, R9])]
+
+    async def get_regions() -> Answer[list[Region]]:
+        return await client.get_answer("/v1/regions", parse=list[Region], endpoint="listRegions")
+
+    codes = regions()
+    with pytest.raises(UpstreamError) as info:
+        await codes.look_up("region_code", "R9", get_regions)
+    assert (info.value.status, info.value.__cause__) == (503, None)
+    assert str(info.value).startswith("503 from GET /v1/regions")
+    assert await codes.look_up("region_code", "R9", get_regions) == "R9", "nothing was kept"
+    assert route.call_count == 2
+    await client.aclose()
+
+
+HINTS = {"all": "Omit region_code for every region."}
+
+
+@pytest.mark.parametrize(
+    ("value", "refused"),
+    [
+        pytest.param("all", UnknownCode, id="the hint table"),
+        pytest.param(9, InvalidRequestError, id="the other type"),
+        pytest.param([], InvalidRequestError, id="an empty list"),
+        pytest.param([["R9"]], InvalidRequestError, id="a list inside a list"),
+    ],
+)
+@pytest.mark.anyio
+async def test_a_value_that_is_no_code_starts_no_look_up_and_is_refused_as_check_refuses_it(
+    value: Any, refused: type[InvalidRequestError]
+) -> None:
+    codes, served = regions(), Served()
+    words: dict[str, Any] = {
+        "hints": HINTS,
+        "otherwise": "list_regions lists them.",
+        "reason": "It is refused.",
+    }
+    with pytest.raises(refused) as checked:
+        codes.check("region_code", value, **words)
+    with pytest.raises(refused) as info:
+        await codes.look_up("region_code", value, served, **words)
+    assert (type(info.value), str(info.value)) == (type(checked.value), str(checked.value))
+    assert "Nothing was sent." in str(info.value)
+    assert served.requests == 0
+
+
+@pytest.mark.anyio
+async def test_a_value_that_is_no_code_is_refused_before_a_newer_code_beside_it_is_looked_up() -> (
+    None
+):
+    served = Served()
+    with pytest.raises(UnknownCode, match=r"^'all' .*Nothing was sent\. Omit region_code"):
+        await regions().look_up("region_code", ["R9", "all"], served, hints=HINTS)
+    assert served.requests == 0
+
+
+@pytest.mark.anyio
+async def test_check_answers_from_the_packaged_list_alone_after_a_look_up_too() -> None:
+    codes = regions()
+    with pytest.raises(UnknownCode) as before:
+        codes.check("region_code", "R9")
+    assert await codes.look_up("region_code", "R9", Served()) == "R9"
+    with pytest.raises(UnknownCode) as after:
+        codes.check("region_code", "R9")
+    assert str(after.value) == str(before.value)
+    assert str(after.value) == (
+        "'R9' is not a region_code in the packaged regions list (fetched 2026-10-23). Nothing was "
+        "sent. If upstream added it since, the packaged list is out of date."
+    )
+    assert codes.check("region_code", "R1") == "R1"
+
+
+@pytest.mark.anyio
+async def test_a_look_up_compares_as_check_does_for_folded_and_for_integer_codes() -> None:
+    states = declared("states", "state", None, {"state": "VA"}, fold_case=True)
+    served = Served({"state": "VA"}, {"state": "WY"})
+    assert await states.look_up("state", "wy", served) == "wy", "the caller's spelling"
+    with pytest.raises(UnknownCode, match=r"Did you mean WY\?"):
+        await states.look_up("state", "wyo", served)
+    crops = declared("crops", "id", "name", {"id": 104, "name": "Wheat"})
+    more = Served({"id": 104, "name": "Wheat"}, {"id": 1705, "name": "Teff"})
+    assert await crops.look_up("crop_id", 1705, more) == 1705
+    with pytest.raises(UnknownCode, match=r"Did you mean 1705 \(Teff\), 104 \(Wheat\)\?"):
+        await crops.look_up("crop_id", 1700, more)
+    assert (served.requests, more.requests) == (1, 1)
+
+
+@pytest.mark.anyio
+async def test_a_code_is_refused_where_upstream_serves_an_empty_list() -> None:
+    async def nothing() -> Answer[list[Region]]:
+        return Answer([], utcnow())
+
+    crops = declared("crops", "id", "name", {"id": 104, "name": "Wheat"})
+    for codes, code in ((regions(), "R9"), (crops, 1705)):
+        with pytest.raises(UnknownCode, match=r"else was sent\. They are listed\.$") as info:
+            await codes.look_up("code", code, nothing, otherwise="They are listed.")
+        assert info.value.closest == ()
+
+
+@pytest.mark.parametrize(
+    ("records", "message"),
+    [
+        (
+            [{"regionCode": "SECRET"}],
+            "example listRegions: regions: record 0 has no field 'regionName'",
+        ),
+        (
+            [{"regionCode": 9, "regionName": "SECRET"}],
+            "example listRegions: regions: upstream serves integer codes, and the packaged list "
+            "holds text codes",
+        ),
+    ],
+)
+@pytest.mark.anyio
+async def test_a_served_list_that_does_not_fit_the_declaration_is_no_list_that_core_reads(
+    records: list[dict[str, Any]], message: str
+) -> None:
+    codes, served = regions(), Served(*records)
+    with pytest.raises(ValidationError) as info:
+        await codes.look_up("region_code", "R9", served)
+    assert str(info.value) == message, "the operation and the field, never a record"
+    assert (info.value.raw, info.value.source) == (records, "example")
+    served.records = (R1, R9)
+    assert await codes.look_up("region_code", "R9", served) == "R9", "nothing was kept"
+
+
+# What the call sent before a refusal: a task that looks up codes in two lists reads each once,
+# and none of its refusals says that nothing was sent once a list was read (ADR-0074, decision
+# 2). The call is that of the task that names_codes decorates.
+
+
+REGIONS = regions()
+CROPS: PackagedCodes = declared("crops", "id", "name", {"id": 104, "name": "Wheat"})
+served_regions, served_crops = Served(), Served({"id": 104, "name": "Wheat"})
+
+
+@names_codes(region_code=REGIONS, crop_id=CROPS)
+async def get_yields_async(
+    region_code: str, crop_id: Any, partner_code: Any = "R1"
+) -> Result[list[int]]:
+    """Get the yields of a crop in a region, its three codes looked up before the request."""
+    await REGIONS.look_up("region_code", region_code, served_regions)
+    await CROPS.look_up("crop_id", crop_id, served_crops, hints={"all": "Omit crop_id."})
+    await REGIONS.look_up("partner_code", partner_code, served_regions)
+    return Result(data=[], meta=ResultMeta(source="example", endpoint="yields"))
+
+
+NOTHING = "Nothing was sent."
+ONE = "Upstream's regions list was read and nothing else was sent."
+
+
+@pytest.mark.parametrize(
+    ("arguments", "sent"),
+    [
+        pytest.param(("R7", 104), "The list was read and nothing else was sent.", id="its own"),
+        pytest.param(("R1", 9), "The list was read and nothing else was sent.", id="the second"),
+        pytest.param(
+            ("R9", 9),
+            "Upstream's regions and crops lists were read and nothing else was sent.",
+            id="both",
+        ),
+        pytest.param(("R9", "all"), ONE, id="a hint after a read"),
+        pytest.param(("R9", "104"), ONE, id="the other type after a read"),
+        pytest.param(("R9", []), ONE, id="an empty list after a read"),
+        pytest.param(("R9", 104, 9), ONE, id="the other type for the list that was read"),
+        pytest.param(
+            ("R9", 104, "R7"),
+            "The list was read and nothing else was sent.",
+            id="the list that the call read before",
+        ),
+        pytest.param(("R1", "all"), NOTHING, id="a hint"),
+        pytest.param(("R1", "104"), NOTHING, id="the other type"),
+    ],
+)
+@pytest.mark.anyio
+async def test_a_refusal_says_which_lists_the_call_read(
+    arguments: tuple[Any, ...], sent: str
+) -> None:
+    with pytest.raises(InvalidRequestError) as info:
+        await get_yields_async(*arguments)
+    message = str(info.value)
+    assert sent in message
+    assert message.count(" sent.") == 1, "said once"
+
+
+@names_codes(region_code=REGIONS, crop_id=CROPS)
+async def get_areas_async(region_code: str, crop_id: Any) -> Result[list[int]]:
+    """Get the areas of a crop in a region, its crop checked against the packaged list alone."""
+    await REGIONS.look_up("region_code", region_code, served_regions)
+    CROPS.check("crop_id", crop_id, hints={"all": "Omit crop_id."})
+    return Result(data=[], meta=ResultMeta(source="example", endpoint="areas"))
+
+
+@pytest.mark.parametrize("crop_id", [9, "all", "104", []])
+@pytest.mark.parametrize(("region_code", "sent"), [("R1", NOTHING), ("R9", ONE)])
+@pytest.mark.anyio
+async def test_a_check_after_a_look_up_of_the_call_says_that_its_list_was_read(
+    region_code: str, sent: str, crop_id: Any
+) -> None:
+    with pytest.raises(InvalidRequestError) as info:
+        CROPS.check("crop_id", crop_id, hints={"all": "Omit crop_id."})
+    alone = str(info.value)
+    with pytest.raises(InvalidRequestError) as info:
+        await get_areas_async(region_code, crop_id)
+    assert str(info.value) == alone.replace(NOTHING, sent), "every other word as before"
+    assert sent in str(info.value)
+
+
+@pytest.mark.anyio
+async def test_a_list_kept_from_an_earlier_call_was_not_read_by_this_one() -> None:
+    assert (await get_yields_async("R9", 104)).data == []
+    with pytest.raises(UnknownCode, match=r"as upstream serves it .* Nothing was sent"):
+        await get_yields_async("R7", 104)
+    with pytest.raises(
+        InvalidRequestError, match=r"'104' is not an integer code.* Nothing was sent"
+    ):
+        await get_yields_async("R9", "104")

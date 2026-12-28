@@ -7,13 +7,15 @@ HTTP router and a server bound to a tenant, in either order of wrapping; and the
 list lacks, an answer that is no ``Result``, and a declaration the decorator refuses. Then the
 codes of an answer's records, which their model names by ``NamedBy``: a list's names in
 ``meta.names``, a code the list lacks in ``meta.notes``, a label on the record itself, and the
-marks that are refused. The lists are this module's own.
+marks that are refused. Last the codes that a look-up of the call admitted, among the request's
+and among the records' (ADR-0074, decision 4). The lists are this module's own, and so is what
+upstream serves for them.
 """
 
 import inspect
 import typing
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any, Optional
@@ -24,6 +26,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from xippios.core import (
+    Answer,
     Downloaded,
     InvalidRequestError,
     NamedBy,
@@ -43,6 +46,7 @@ from xippios.core import (
 from xippios.core._loop import as_async, run
 from xippios.core.http import router_from_tasks
 from xippios.core.mcp import ToolSet, build_server
+from xippios.core.models import utcnow
 from xippios.core.testing import mcp_call
 
 FETCHED = "2026-10-23T09:00:00Z"
@@ -862,3 +866,170 @@ def test_two_lists_of_one_field_name_note_each_its_own_gaps_and_no_code_named() 
         "The packaged others list (fetched 2026-10-23) holds no name for code R9 or R8 of this "
         "answer, so meta.names leaves them out.",
     ]
+
+
+# The codes that a look-up of the call admitted: the answer names each as the list that upstream
+# serves holds it, and no note says that it has no name (ADR-0074, decision 4;
+# https://github.com/xippios/sdk-core/issues/686). The packaged regions list holds R1 to R3.
+
+NEWER = [
+    {"regionCode": "R1", "regionName": "North"},
+    {"regionCode": "R8", "regionName": "Lakes"},
+    {"regionCode": "R9", "regionName": "Highlands  "},
+]
+"""What upstream serves now: two regions that the packaged list lacks, one name padded."""
+
+
+async def served_regions() -> Answer[list[dict[str, str]]]:
+    """The wrapper of the regions list."""
+    return Answer(NEWER, utcnow())
+
+
+async def served_two_days_ago() -> Answer[list[dict[str, str]]]:
+    """The wrapper, answered by a cache that keeps the list longer than a look-up does."""
+    return Answer(NEWER, utcnow() - timedelta(days=2))
+
+
+def region_note(codes: str, them: str = "it") -> str:
+    return (
+        f"The packaged regions list (fetched 2026-10-23) holds no name for region_code {codes} of "
+        f"this answer, so meta.names leaves {them} out."
+    )
+
+
+async def get_regional_async(
+    region_code: str | None = None, held: list[str] | None = None
+) -> Result[list[Row]]:
+    """Get the rows of a region, a code that the packaged list lacks looked up first.
+
+    Args:
+        region_code: The region, e.g. ``"R1"``; omit it for every region.
+        held: The regions of the rows that upstream answers, e.g. ``["R1"]``.
+    """
+    if region_code is not None:
+        await REGIONS.look_up("region_code", region_code, served_regions)
+    return rows_answer(*(row(code) for code in held or []))
+
+
+get_regional = sync(names_codes(region_code=REGIONS)(get_regional_async))
+
+REGIONAL_ORDERS: dict[str, Callable[[], Callable[..., Any]]] = {
+    "the async function, then sync": lambda: get_regional,
+    "sync, then the facade": lambda: names_codes(region_code=REGIONS)(sync(get_regional_async)),
+}
+
+
+@pytest.mark.parametrize("order", sorted(REGIONAL_ORDERS))
+def test_an_answer_names_an_admitted_code_of_the_request_and_of_its_records(order: str) -> None:
+    regional = REGIONAL_ORDERS[order]()
+    alone = regional("R9")
+    assert alone.meta.names == {"region_code": {"R9": "Highlands"}}, "the request's, not withheld"
+    result = regional("R9", ["R9", "R1"])
+    assert result.meta.names["region_code"] == {"R9": "Highlands", "R1": "North"}
+    assert result.meta.notes == []
+
+
+def test_a_record_s_code_that_no_look_up_of_the_call_admitted_is_noted() -> None:
+    result = get_regional("R9", ["R9", "R8"])
+    assert result.meta.names["region_code"] == {"R9": "Highlands"}, "R8 stands in the same list"
+    assert result.meta.notes == [region_note("R8")]
+
+
+@pytest.mark.anyio
+async def test_an_answer_does_not_depend_on_what_an_earlier_call_looked_up() -> None:
+    # Awaited one after the other in one task of the event loop, as a script does.
+    first = await get_regional.async_fn("R9", ["R9"])
+    second = await get_regional.async_fn("R8", ["R9", "R8"])
+    every = await get_regional.async_fn(None, ["R9", "R8"])
+    assert first.meta.names["region_code"] == {"R9": "Highlands"}
+    assert second.meta.names["region_code"] == {"R8": "Lakes"}
+    assert second.meta.notes == [region_note("R9")]
+    assert "region_code" not in every.meta.names
+    assert every.meta.notes == [region_note("R9 or R8", "them")]
+    assert REGIONS.name_of("R9") is None, "outside a call the packaged list alone names a code"
+
+
+def test_a_look_up_of_a_task_that_names_codes_does_not_decorate_names_nothing() -> None:
+    # Core knows a call by its decorator alone, so the code is sent and its record noted.
+    result = sync(get_regional_async)("R9", ["R9"])
+    assert "region_code" not in result.meta.names
+    assert result.meta.notes == [region_note("R9")]
+
+
+@names_codes(region_code=REGIONS)
+async def get_expired_async(region_code: str) -> Result[list[Row]]:
+    """Get the rows of a region whose list is no longer kept when the answer is built."""
+    await REGIONS.look_up("region_code", region_code, served_two_days_ago)
+    return rows_answer(row(region_code))
+
+
+def test_an_admitted_code_keeps_its_name_where_its_list_is_kept_no_longer() -> None:
+    result = sync(get_expired_async)("R9")
+    assert result.meta.names["region_code"] == {"R9": "Highlands"}
+    assert result.meta.notes == []
+
+
+@names_codes(region_code=REGIONS)
+async def get_joined_async(region_code: list[str]) -> Result[list[Row]]:
+    """Join the answers of one task per region, each a decorated task of its own."""
+    parts = [await get_regional.async_fn(code, [code]) for code in region_code]
+    return rows_answer(*(record for part in parts for record in part.data))
+
+
+def test_a_task_that_awaits_another_names_what_the_other_looked_up() -> None:
+    result = sync(get_joined_async)(["R9", "R1", "R8"])
+    assert result.meta.names["region_code"] == {"R9": "Highlands", "R1": "North", "R8": "Lakes"}
+    assert result.meta.notes == []
+
+
+def test_an_answer_read_again_after_its_call_keeps_its_names_and_gains_no_note() -> None:
+    # An HTTP route and an MCP tool validate the answer again, once its call is over.
+    result = get_regional("R9", ["R9", "R8"])
+    again = Result[list[Row]].model_validate(result.model_dump(mode="json"))
+    assert again == result
+    assert rows_answer(*result.data, meta=result.meta).meta == result.meta
+
+
+@pytest.mark.anyio
+async def test_an_admitted_code_is_named_over_mcp_and_http() -> None:
+    server = build_server(ToolSet("example", [get_regional]))
+    arguments = {"region_code": "R9", "held": ["R9"]}
+    called = await mcp_call(server, "example_get_regional", arguments)
+    app = FastAPI()
+    app.include_router(router_from_tasks("example", [get_regional]))
+    with TestClient(app) as http:
+        answered = http.post("/example/get_regional", json=arguments)
+    assert answered.status_code == 200, answered.text
+    for meta in (called["meta"], answered.json()["meta"]):
+        assert meta["names"]["region_code"] == {"R9": "Highlands"}
+        assert "notes" not in meta
+
+
+CROPS = declared("crops", "cropId", "cropName", [{"cropId": 104, "cropName": "Wheat"}])
+
+
+class Crop(UpstreamModel):
+    crop_id: Annotated[int, NamedBy(CROPS)]
+    state: Annotated[str, NamedBy(STATES)]
+
+
+@names_codes(crop_id=CROPS, state=STATES)
+async def get_crop_async(crop_id: str, state: str) -> Result[list[Crop]]:
+    """Get a crop, its id given as digits, in a state given in any case."""
+
+    async def crops() -> Answer[list[dict[str, Any]]]:
+        return Answer([{"cropId": 1705, "cropName": "Teff"}], utcnow())
+
+    async def states() -> Answer[list[dict[str, Any]]]:
+        return Answer([{"state_alpha": "WY"}], utcnow())
+
+    await CROPS.look_up("crop_id", int(crop_id), crops)
+    await STATES.look_up("state", state, states)
+    meta = ResultMeta(source="example", endpoint="crops")
+    return Result[list[Crop]](data=[Crop(crop_id=1705, state="WY")], meta=meta)
+
+
+def test_an_admitted_code_is_read_as_a_packaged_one_is_digits_and_case_among_them() -> None:
+    result = sync(get_crop_async)("1705", "wy")
+    assert result.meta.names == {"crop_id": {"1705": "Teff"}, "state": {"wy": "WY", "WY": "WY"}}
+    assert result.meta.notes == []
