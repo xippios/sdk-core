@@ -663,7 +663,9 @@
       "supersedes": [
         "ADR-0013"
       ],
-      "other": [],
+      "other": [
+        "Decision 6 changed in part by ADR-0075 (2026-12-28)"
+      ],
       "superseded_by": null
     },
     {
@@ -1434,6 +1436,20 @@
       "status": "Accepted",
       "date": "2026-12-28",
       "decided_by": "https://github.com/xippios/sdk-core/issues/743, https://github.com/xippios/sdk-core/issues/745",
+      "amended": [],
+      "amends": [],
+      "supersedes": [],
+      "other": [],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0075",
+      "number": 75,
+      "title": "A keep of parsed values beside the response cache",
+      "path": "docs/adr/0075-a-keep-of-parsed-values-beside-the-response-cache.md",
+      "status": "Accepted",
+      "date": "2026-12-28",
+      "decided_by": "https://github.com/xippios/sdk-core/issues/744",
       "amended": [],
       "amends": [],
       "supersedes": [],

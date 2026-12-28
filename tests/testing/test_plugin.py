@@ -432,6 +432,57 @@ def test_a_replayed_429_leaves_no_quota_spent_for_later_tests(
     assert QuotaPolicy._pause is PAUSE
 
 
+KEEP_TESTS = """
+from datetime import UTC, datetime
+
+import pytest
+
+from xippios.core.client import Answer, ParsedKeep
+
+KEEP = ParsedKeep[list[str]](lifetime=3600.0, maxsize=2)  # module-level, as a source keeps it
+
+
+def keep_one():
+    KEEP.set("k", Answer(["AF"], datetime.now(UTC)))
+
+
+def test_an_offline_test_keeps_a_value():
+    keep_one()
+    assert KEEP.get("k") is not None
+
+
+def test_the_next_test_starts_without_it():
+    assert KEEP.get("k") is None
+    keep_one()
+
+
+@pytest.mark.live
+def test_a_live_test_starts_without_it_too_and_keeps_what_it_reads():
+    assert KEEP.get("k") is None  # cleared after the test before, not before this one
+    keep_one()
+
+
+@pytest.mark.live
+def test_so_the_next_live_test_finds_it():
+    assert KEEP.get("k") is not None
+
+
+def test_an_offline_test_after_them_starts_without_it():
+    assert KEEP.get("k") is None
+"""
+
+
+def test_every_parsed_keep_is_empty_around_an_offline_test(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A value that one test parsed never answers for the route that the next one mounts, nor an
+    # offline test's for a live one, before which nothing is cleared (ADR-0075, decision 5).
+    monkeypatch.setenv(LIVE_ENV, "1")
+    pytester.makepyfile(KEEP_TESTS)
+    result = pytester.runpytest("-p", "xippios.core.testing.plugin", "--strict-markers")
+    result.assert_outcomes(passed=5)
+
+
 CACHE_TESTS = """
 import pytest
 

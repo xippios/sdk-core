@@ -3,7 +3,8 @@
 Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under
 https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0013 ·
 Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/475 ·
-Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/538
+Amended 2026-11-24 by https://github.com/xippios/sdk-core/issues/538 ·
+Decision 6 changed in part by ADR-0075 (2026-12-28)
 
 ## Context
 
@@ -187,3 +188,8 @@ Decision 8 lists what the family check tested when it was decided; the tests tha
 records added stand in the docstring of `xippios.core.testing.family`, each with its record:
 ADR-0036, decision 13, ADR-0040, decision 6, ADR-0044, ADR-0055, ADR-0060, ADR-0061,
 decision 3, ADR-0063, decisions 8 and 9, and ADR-0067.
+
+ADR-0075 (https://github.com/xippios/sdk-core/issues/744), decision 5, changes decision 6 in part:
+the plugin clears every `ParsedKeep`, core's keep of parsed values, before and after each test not
+marked `live` as it clears every `MemoryCache`. The rest of decision 6, the other decisions and both
+amendments stand as written.

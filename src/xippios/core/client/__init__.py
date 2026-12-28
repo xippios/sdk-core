@@ -13,6 +13,7 @@ from xippios.core.client.auth import BearerToken, KeyAuth, RenewingBearerAuth
 from xippios.core.client.cache import CachedResponse, MemoryCache, cache_key
 from xippios.core.client.config import ClientConfig, RateLimit, RetryPolicy
 from xippios.core.client.download import Downloaded, check_dest
+from xippios.core.client.keep import ParsedKeep
 from xippios.core.client.quota import QuotaPolicy
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "Downloaded",
     "KeyAuth",
     "MemoryCache",
+    "ParsedKeep",
     "QuotaPolicy",
     "RateLimit",
     "RenewingBearerAuth",
