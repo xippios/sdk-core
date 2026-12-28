@@ -817,8 +817,9 @@ MISSING_RULES = [
     pytest.param(
         "a",
         (
-            "`list_series(region_code)`",
+            "`list_labels(thing_id)`",  # a record that `example` packages no list of
             "`example`",
+            "packaged list",
             "`NotFoundError`",
             "404",
             "refusal",
