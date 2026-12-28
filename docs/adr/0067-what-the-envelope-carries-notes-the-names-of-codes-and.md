@@ -142,7 +142,7 @@ the same, named in its decision.
   under 1 ms for as many records with no mark, measured on one machine.
 
 ADR-0074 (https://github.com/xippios/sdk-core/issues/743), decision 4, changes decisions 2, 4 and 7
-in part: a code that the packaged list lacks and that a look-up admitted takes its name from
-upstream's own list as the look-up kept it, among the request's codes and among the records' alike,
-so that its answer is not withheld and no note names it as left out. The rest of the three decisions
-and the other decisions stand as written.
+in part: a code that the packaged list lacks and that a look-up of the call admitted takes its name
+from upstream's own list as the look-up kept it, among the request's codes and among the records'
+alike, so that its answer is not withheld and no note names it as left out. The rest of the three
+decisions and the other decisions stand as written.

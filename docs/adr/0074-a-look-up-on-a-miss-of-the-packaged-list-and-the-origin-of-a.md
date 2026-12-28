@@ -65,17 +65,18 @@ points here in a paragraph at its end.
    holds for it, read as a packaged list's is, for a code of the request and for the same code in
    the answer's records. So `names_codes` withholds no answer for a code that the look-up admitted,
    and no note says that `meta.names` leaves it out. A record's code starts no look-up, and one that
-   neither the packaged list nor a kept one holds is left out and noted as before. This changes
-   ADR-0067, decisions 2, 4 and 7, where the packaged list alone names a code. Its decision 9
-   stands: the kept list is the same source's list for that parameter, as upstream serves it
-   (https://github.com/xippios/sdk-core/issues/686).
-5. **`origin` on a list task.** A list task that answers from a packaged list reads upstream's list
-   on request by one keyword-only argument with two named values, `origin`. `packaged`, the default,
-   answers from the packaged list as before, with no request and no key. `upstream` reads the list
-   that upstream serves, keeps it a day as decision 1 has it, and says when it was read, in
-   `meta.retrieved_at`. `origin` is the eighth word for an argument that upstream does not take,
-   beside the seven that ADR-0073, decision 1, names. This changes that decision, which says seven
-   words, and ADR-0061, decision 4, which says five
+   the packaged list lacks and no look-up of the call admitted is left out and noted as before,
+   whatever a list kept from an earlier call holds, so that the answer of one call does not depend
+   on what another looked up. This changes ADR-0067, decisions 2, 4 and 7, where the packaged list
+   alone names a code. Its decision 9 stands: the kept list is the same source's list for that
+   parameter, as upstream serves it (https://github.com/xippios/sdk-core/issues/686).
+5. **`origin` on a list task.** `origin` is the one way in which a list task over a packaged list
+   reads upstream's list on request, and no such task has to offer it. It is a keyword-only argument
+   with two named values. `packaged`, the default, answers from the packaged list as before, with no
+   request and no key. `upstream` reads the list that upstream serves, keeps it a day as decision 1
+   has it, and says when it was read, in `meta.retrieved_at`. `origin` is the eighth word for an
+   argument that upstream does not take, beside the seven that ADR-0073, decision 1, names. This
+   changes that decision, which says seven words, and ADR-0061, decision 4, which says five
    (https://github.com/xippios/sdk-core/issues/745).
 
 ## Consequences
@@ -91,6 +92,7 @@ points here in a paragraph at its end.
   description states a bound where it stated none.
 - The packaged list is refreshed as before, and the nightly comparison of ADR-0055 still says when
   it differs from upstream's: the look-up reaches a newer code in between and replaces neither.
-- A list task whose tool pages may stay paged with `origin="upstream"`, since a continuation sends
-  upstream no request while the list is kept (ADR-0061, decision 9).
+- What a source pages stays as conventions §8 and ADR-0061, decision 9, have it. A list read by
+  `origin="upstream"` comes through the source's wrapper and the client's cache, so its tool may
+  page where the response cache holds that answer and stays unpaged where it does not.
 - The change only adds, so the release is a patch of core (conventions §12).
