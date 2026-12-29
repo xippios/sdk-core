@@ -1399,10 +1399,13 @@ standalone from the package. A task named in `BULK_TASKS` gets no route:
   (ADR-0040, amendment 2026-11-24).
 - Live tests are marked `@pytest.mark.live`, skipped unless `XIPPIOS_LIVE_TESTS=1`,
   and run in CI only in the one live workflow, `.github/workflows/live.yml`, in the shape
-  the template renders (a source whose secrets differ keeps that shape): one job,
-  `contents: read`, on a nightly schedule and on `workflow_dispatch`, never on a pull
-  request. The key reaches only that job's `uv run pytest -m live` step, from the org
-  secret; checkout, setup-uv and `uv sync` never see it. Sources that share a key stagger
+  the template renders (a source whose secrets differ keeps that shape): on a nightly
+  schedule and on `workflow_dispatch`, never on a pull request, with the tests in the job
+  `live`, which holds `contents: read`, and `actions: write` on no job but `restart`, which
+  takes the job's token, reads no secret and starts the workflow anew after a runner that the
+  upstream's gateway refused (ADR-0032, decision 6, amendment 2026-12-29). The key reaches
+  only the `uv run pytest -m live` step of the job `live`, from the org secret; checkout,
+  setup-uv and `uv sync` never see it. Sources that share a key stagger
   their nightly start, so that they do not draw on the shared quota together; the
   template derives the time from the slug (ADR-0032, decision 6). Every live
   run takes `--tb=short --assert=plain`, since the log of a public repository is public:
