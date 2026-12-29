@@ -870,7 +870,9 @@
       ],
       "amends": [],
       "supersedes": [],
-      "other": [],
+      "other": [
+        "Decision 4 changed in part by ADR-0076 (2026-12-29)"
+      ],
       "superseded_by": null
     },
     {
@@ -1458,6 +1460,20 @@
       "status": "Accepted",
       "date": "2026-12-28",
       "decided_by": "https://github.com/xippios/sdk-core/issues/744",
+      "amended": [],
+      "amends": [],
+      "supersedes": [],
+      "other": [],
+      "superseded_by": null
+    },
+    {
+      "id": "ADR-0076",
+      "number": 76,
+      "title": "A release's live run told by the line of its live tests' requests",
+      "path": "docs/adr/0076-a-release-s-live-run-told-by-the-line-of-its-live-tests.md",
+      "status": "Accepted",
+      "date": "2026-12-29",
+      "decided_by": "https://github.com/xippios/sdk-template/issues/378",
       "amended": [],
       "amends": [],
       "supersedes": [],

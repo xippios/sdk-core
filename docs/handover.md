@@ -402,9 +402,9 @@ gives where patch Z shipped what the source adopts, still one minor (ADR-0039, d
 source already on 0.5.0 raises its bound by §15's route (1) with its `uv.lock`, and one that calls
 one of them in its adoption of 0.5.0 names `~=0.5.6` in item 1 and in item 17's fragment.
 
-The conventions' rules changed since 1.34 stand in §1, §4, §5, §6 and §10, and each item below
-names its sections and the record that its sentences cite. An item says what a source does in its
-own package, who leaves it, and the entry for the change that a source's callers see.
+The conventions' rules changed since 1.34 stand in §1, §4, §5, §6, §10 and §12, and each item
+below names its sections and the record that its sentences cite. An item says what a source does in
+its own package, who leaves it, and the entry for the change that a source's callers see.
 
 1. **A code that upstream added later is looked up**
    (https://github.com/xippios/sdk-core/issues/686; ADR-0074, decisions 1 to 4; §4, §5). Where
@@ -506,6 +506,17 @@ own package, who leaves it, and the entry for the change that a source's callers
    secrets differ keeps both jobs and hands its secrets to the pytest step of `live` alone. A source
    on an earlier tag of the template leaves this item until that update, since §10 count no jobs and
    its one job `live` meets them. Entry: none, since its callers see no change.
+8. **The live run that a release cites** (https://github.com/xippios/sdk-core/issues/769; ADR-0076;
+   §12). A release's pull request cites no run of `live.yml` whose pytest step was skipped, as on a
+   runner that the upstream's gateway refused, even where the run ended green: its log holds no line
+   `requests sent by the live run: <n>`, which core's testing plugin prints in that step after the
+   live tests (decision 1). The release waits for the next nightly or one more dispatch, and the run
+   that the job `restart` starts is such a dispatch (decision 1). A source takes `/release-prep`,
+   whose step 3 tells the live run by that line, by its update to sdk-template 0.5.1 and changes
+   nothing in it by hand, while what its other files say of the live run follows the Hand-apply
+   notes of that release of the template. A source on an earlier tag of the template leaves this item
+   until that update, since its workflow skips no pytest step. Entry: none, since its callers see no
+   change.
 
 The lock's move to 0.5.6 fails no test of a source, since the release makes no check of
 `xippios.core.testing` stricter (§12; ADR-0058, decision 2). The family check, the recorder, the

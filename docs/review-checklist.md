@@ -100,7 +100,10 @@ keeps its own (ADR-0072, decision 2). A review changes nothing in the repository
     PR (conventions §12; ADR-0039, decision 6). It assembles each entry as its fragment
     reads, under its fragment's group, rewording none, and a source's release PR cites a
     green run of `live.yml` on the commit of `main` that it starts from, never a run on an
-    earlier commit (conventions §12; ADR-0043).
+    earlier commit (conventions §12; ADR-0043). A run whose pytest step was skipped is no such
+    run either, even where it ended green: its log holds no line
+    `requests sent by the live run: <n>` (conventions §12; ADR-0043, decision 4; ADR-0076,
+    decision 1).
 14. **Stale sentences**: no sentence in a changed `README.md`, `CLAUDE.md`, docstring or
     document contradicts the state after the change (a version, a count, a file name, a
     rule the PR replaced).

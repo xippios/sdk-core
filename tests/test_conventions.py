@@ -1,4 +1,5 @@
-"""The sentences of `docs/conventions.md` that the cases of ADR-0043 stand on, and ADR-0055's,
+"""The sentences of `docs/conventions.md` that the cases of ADR-0043 stand on, with ADR-0076's on
+the live run of a release whose pytest step was skipped, and ADR-0055's,
 the preview rule of ADR-0050, the recorder's names, a task's fixtures and a secret's encoded
 forms of ADR-0066, the names of a
 request's and a record's codes, the notes and the integers of ADR-0067, the snapshot script's
@@ -32,11 +33,12 @@ import importlib.util
 import itertools
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from xippios.core.testing import family
+from xippios.core.testing import family, plugin
 
 ROOT = Path(__file__).resolve().parents[1]
 CONVENTIONS = ROOT / "docs" / "conventions.md"
@@ -433,7 +435,9 @@ def test_the_review_checklist_judges_the_two_cases_after_the_three_by_their_kind
 
 def test_the_record_gives_two_more_cases_a_kind_that_stands_in_its_last_amendment() -> None:
     # A record takes two amendments at most, so a later case takes a record of its own.
-    opening, *paragraphs = amendments(RECORD, "2026-12-29")
+    # The paragraph after it points to a record that changes this one in part.
+    section_of_the_day = amendments(RECORD, "2026-12-29")
+    opening, *paragraphs = (p for p in section_of_the_day if not p.startswith("ADR-"))
     assert opening.startswith(f"Amended by {QUESTIONS[-1]}: "), opening[:60]
     held = {p[1]: p for p in paragraphs if re.match(r"\([a-z]\) ", p)}
     assert sorted(held) == ["a", "b"], f"{RECORD}'s amendment holds two points"
@@ -455,6 +459,58 @@ def test_the_record_gives_two_more_cases_a_kind_that_stands_in_its_last_amendmen
         for name in expected:
             assert name in held[point], f"{RECORD}'s amendment, point {point}: no {name!r}"
     assert paragraphs[-1].endswith("stand as written."), paragraphs[-1][-60:]
+
+
+# §12, the review checklist's item 13 and ADR-0076: a run of `live.yml` whose pytest step was
+# skipped may end green and is no live run of a release (decided by the maintainer in
+# `LIVE_QUESTION`; https://github.com/xippios/sdk-core/issues/769).
+
+LIVE_RUN = "ADR-0076"
+LIVE_RUN_LINE = f"`{plugin._LiveRequests().line(name_hosts=True).removesuffix('0')}<n>`"
+"""The line as the testing plugin prints it, so that the texts name what a run's log holds."""
+
+
+@pytest.mark.parametrize(
+    ("read", "number"),
+    [
+        pytest.param(section, 12, id="conventions-s12"),
+        pytest.param(checklist_item, 13, id="review-checklist-item-13"),
+    ],
+)
+def test_a_release_cites_no_live_run_whose_pytest_step_was_skipped(
+    read: Callable[[int], str], number: int
+) -> None:
+    rule = sentence(read(number), f"{LIVE_RUN}, decision 1")
+    for name in ("skipped", "no such run", LIVE_RUN_LINE, f"{RECORD}, decision 4"):
+        assert name in rule, f"{rule!r} does not name {name!r}"
+
+
+def test_the_record_of_a_release_s_live_run_changes_one_decision_in_part() -> None:
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[LIVE_RUN]["decided_by"] == LIVE_QUESTION
+    held = decisions(LIVE_RUN)
+    assert sorted(held) == [1], f"{LIVE_RUN} holds one decision"
+    for name in (LIVE_RUN_LINE, "`restart`", "one more dispatch", f"changes {RECORD}, decision 4"):
+        assert name in held[1], f"{LIVE_RUN}, decision 1: no {name!r}"
+    # A refused run is green at its first and second try alone, so the context keeps that limit
+    # (the review of https://github.com/xippios/sdk-core/pull/770).
+    (path,) = (ROOT / "docs" / "adr").glob(f"{LIVE_RUN.removeprefix('ADR-')}-*.md")
+    context = flat(path.read_text(encoding="utf-8").split("## Decision", 1)[0])
+    refused = sentence(context, "without a failure")
+    for name in ("first", "second", "third", "`restart`"):
+        assert name in refused, f"{LIVE_RUN}'s context, a refused run: no {name!r}"
+    # What a source edits by hand is the template's to say, and its wording may still change.
+    (source,) = (c for c in consequences(LIVE_RUN) if "`/release-prep`" in c)
+    assert "Hand-apply notes" in source, f"{LIVE_RUN}'s consequence for a source: {source!r}"
+    # ADR-0043 holds two amendments, so it names the record in its status and points to it.
+    status = f"Decision 4 changed in part by {LIVE_RUN} ({records[LIVE_RUN]['date']})"
+    assert records[RECORD]["other"] == [status]
+    pointer = pointer_to(LIVE_RUN, RECORD)
+    assert pointer.startswith(
+        f"{LIVE_RUN} ({LIVE_QUESTION}), decision 1, changes decision 4 in part"
+    )
+    assert LIVE_RUN_LINE in pointer, pointer
+    assert pointer.endswith("stand as written."), pointer[-60:]
 
 
 HANDOVER_ROWS = (
@@ -2834,6 +2890,20 @@ ADOPTING_ITEMS = [
         ),
         id="the-jobs-of-the-live-workflow",
     ),
+    pytest.param(
+        8,
+        (
+            "`live.yml`",
+            LIVE_RUN_LINE,
+            "`/release-prep`",
+            "sdk-template 0.5.1",
+            "Hand-apply notes",  # what that release asks by hand, which the item only points to
+            "§12",
+            LIVE_RUN,
+            "none",
+        ),
+        id="the-live-run-of-a-release",
+    ),
 ]
 
 
@@ -2842,7 +2912,7 @@ def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
     number: int, names: tuple[str, ...]
 ) -> None:
     items = adopting_0_5_6()[1]
-    assert sorted(items) == [1, 2, 3, 4, 5, 6, 7]
+    assert sorted(items) == [1, 2, 3, 4, 5, 6, 7, 8]
     for name in names:
         assert name in items[number], f"the handover's item {number} does not name {name!r}"
     assert "leaves" in items[number], f"item {number} does not say who leaves it"
@@ -2857,6 +2927,7 @@ def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
         pytest.param((4,), (6, 10), r"ADR-0075, (decision \d)", id="the-keep"),
         pytest.param((5,), (5,), rf"{MISSING}, (point [a-z])", id="a-list-under-a-missing-record"),
         pytest.param((6,), (10,), rf"{BUILT}, (point [a-z])", id="two-marks-of-a-built-answer"),
+        pytest.param((8,), (12,), rf"{LIVE_RUN}, (decision \d)", id="the-live-run-of-a-release"),
     ],
 )
 def test_the_items_on_core_0_5_6_cite_each_part_of_a_record_that_the_conventions_state(
@@ -2892,7 +2963,7 @@ def test_the_section_on_core_0_5_6_names_its_bound_its_rules_and_no_stricter_che
         "ADR-0039, decision 1",
         "§15's route (1)",
         "conventions 1.35",
-        "§1, §4, §5, §6 and §10",
+        "§1, §4, §5, §6, §10 and §12",
     ):
         assert name in lead, f"the section's lead does not name {name!r}"
     for name in (
