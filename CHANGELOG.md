@@ -5,6 +5,179 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0: only a breaking change bumps the
 minor, conventions §12).
 
+## [0.5.6] - 2026-12-29
+
+### Added
+
+- `PackagedCodes.look_up(param, value, fetch)`, awaited in place of `check`, admits a code that
+  upstream added after the source packaged its list: it reads the list through the source's
+  wrapper once, keeps it a day with the declaration, and refuses a code that this list lacks too,
+  saying what the call sent. A task that `names_codes` decorates then names the code in
+  `meta.names`, in its request and in its records, and no note says that it has no name. `check`
+  answers as before where no look-up of the call read a list, and the testing plugin forgets each
+  kept list around every offline test. (ADR-0074, §4, §5,
+  https://github.com/xippios/sdk-core/issues/686)
+  - Hand-apply: `src/xippios/<source>/tasks.py` (sdk-comtrade, sdk-eurostat, sdk-usda-esmis,
+    sdk-usda-esr, sdk-usda-gats, sdk-usda-nass, sdk-usda-psd) — each task that reads from upstream
+    and checks a code against a packaged list that upstream serves awaits `look_up`, and each text
+    that has such a code refused without a look-up, or that counts the most requests of such a task,
+    changes with it — a code that upstream added later is looked up (§5).
+    `src/xippios/<source>/params.py` (sdk-comtrade, sdk-usda-esr, sdk-usda-gats, sdk-usda-nass,
+    sdk-usda-psd) — a validator that calls `check` for such a task awaits `look_up`, and each such
+    text, the reasons among them, changes with it — the same.
+    `src/xippios/<source>/errors.py` (sdk-comtrade, sdk-usda-gats, sdk-usda-nass) — the most
+    requests counted at `SERIES` and `MCP_SERIES_PERIODS` (sdk-comtrade) and at `MCP_SPLIT_YEARS`
+    (sdk-usda-nass), and the module's docstring, `UN_PARTNER_REASON` and `HS6_REASON`
+    (sdk-usda-gats) — the same.
+    `src/xippios/<source>/_client.py` (sdk-eurostat, sdk-usda-esr) — what the docstring of
+    `classify` says of the check — the same.
+    `src/xippios/comtrade/codes.py` (sdk-comtrade) — what the module's docstring says of the check —
+    the same.
+    `src/xippios/usda/gats/reference/README.md` (sdk-usda-gats) — what it says of the check — the
+    same.
+    `scripts/probe_first_years.py` (sdk-usda-esr) — each call of such a validator awaits it — it
+    checks nothing until then.
+    `scripts/record_partner_codes.py` (sdk-usda-gats) — the same — the same.
+    `scripts/record_releases.py` (sdk-usda-psd) — the same — the same.
+    `tests/test_record_partner_codes.py` (sdk-usda-gats) — the same — the same.
+    `tests/test_live.py` (sdk-usda-gats) — the same, and what its docstrings say of the check — the
+    same.
+    `tests/test_api.py` (sdk-usda-gats) — what a docstring says of the check of a code with a slash
+    — a look-up sends a request.
+    `tests/test_tasks.py` (sdk-comtrade, sdk-eurostat, sdk-usda-esmis, sdk-usda-esr, sdk-usda-gats,
+    sdk-usda-nass, sdk-usda-psd) — the tests of such a code or of such a validator, and in
+    sdk-comtrade, sdk-usda-esr, sdk-usda-nass and sdk-usda-psd those of the most requests — the
+    same.
+    `tests/test_params.py` (sdk-usda-esr, sdk-usda-gats, sdk-usda-psd) — the tests of such a code or
+    of such a validator — the same.
+    `tests/test_series.py` (sdk-usda-esr, sdk-usda-psd) — the tests of such a code and of the most
+    requests — the same.
+    `tests/test_get_suv.py` (sdk-comtrade) — the same — the same.
+    `tests/test_get_trade_matrix.py` (sdk-comtrade) — the same — the same.
+    `tests/test_structure.py` (sdk-eurostat) — the test of the most requests — the same.
+    `README.md` (sdk-comtrade, sdk-eurostat, sdk-usda-esmis, sdk-usda-esr, sdk-usda-gats,
+    sdk-usda-nass, sdk-usda-psd) — what it says of the check and of the most requests — the same.
+    `CLAUDE.md` (sdk-comtrade, sdk-eurostat, sdk-usda-esmis, sdk-usda-esr, sdk-usda-gats,
+    sdk-usda-nass, sdk-usda-psd) — the same — the same.
+    `docs/layout.md` (sdk-comtrade, sdk-usda-nass) — what it says of the check — the same.
+    `docs/upstream/OBSERVED.md` (sdk-eurostat) — the same — the same.
+    `pyproject.toml` (sdk-comtrade, sdk-eurostat, sdk-usda-esmis, sdk-usda-esr, sdk-usda-gats,
+    sdk-usda-nass, sdk-usda-psd) — `xippios-core~=0.5.6` and each of its extras likewise, with
+    `uv.lock` (§15, route (1)) — `look_up` stands from 0.5.6 on.
+- `ParsedKeep(lifetime=..., maxsize=...)` keeps a value parsed from upstream's answer or file
+  between calls, under a key that the source names, so that a second call sends no request and
+  parses nothing. It stands beside the response cache, which holds bodies alone and stays as it was:
+  the source states both bounds, a hit hands out the kept value itself, and the testing plugin
+  clears every keep around each test not marked `live`. §6 has a source keep a parsed value there in
+  place of a holder of its own, which a source takes in a release of its own.
+  (ADR-0075, ADR-0035, §6, §10, https://github.com/xippios/sdk-core/issues/685,
+  https://github.com/xippios/sdk-core/issues/744)
+  - Hand-apply: `src/xippios/usda/gats/api/get_commodities.py` (sdk-usda-gats) — the slot `_parsed`
+    leaves with `_Parsed` and the cache key that finds its entry, and the wrapper asks a
+    `ParsedKeep` before its request and keeps there the `Answer` that it returns, with
+    `lifetime=COMMODITIES_TTL`, no shorter than the response cache gives the path, and `maxsize=1`,
+    while its docstrings say so — §6 has a source keep a parsed value in a `ParsedKeep` and in no
+    holder of its own.
+    `tests/test_lists.py` (sdk-usda-gats) — of the three tests of the slot, the two that call
+    `cache.clear()` for a new answer clear the keep too, and
+    `test_an_answer_the_cache_does_not_keep_is_parsed_every_time` holds one request and one parse
+    for its two calls — a hit of the keep sends nothing, whatever the cache holds.
+    `pyproject.toml` (sdk-usda-gats) — `xippios-core~=0.5.6` and each of its extras likewise,
+    rendered by `copier update --vcs-ref=:current: -d core_version=0.5.6` with `uv.lock` updated
+    (§15, route (1)) — `ParsedKeep` stands from 0.5.6 on, which `~=0.5.0` admits but does not
+    require.
+- `UnknownCode.from_live_list(param, value, list_name=..., read=..., sent=...)` words the refusal
+  of a code checked against a list that the source read from upstream. It names the list as
+  upstream serves it and the day it was read, says in the caller's words what the call sent, and
+  names no packaged list. The refusal of a code checked against the packaged list keeps its
+  words.
+  (§5, https://github.com/xippios/sdk-core/issues/684,
+  https://github.com/xippios/sdk-core/issues/743)
+  - Hand-apply: `src/xippios/faostat/tasks.py` (sdk-faostat) — `_check_codes` raises
+    `UnknownCode.from_live_list` for a code that a dataset's own list lacks, and each docstring that
+    names `InvalidRequestError` for such a code, or says that `UnknownCode` speaks of a packaged
+    list, changes with it — the source checks the code against a list that it reads from upstream
+    and does not package.
+    `src/xippios/comtrade/params.py` (sdk-comtrade) — `check_cmd_codes`, the same for a code that a
+    classification file lacks — the same.
+    `src/xippios/comtrade/tasks.py` (sdk-comtrade) — `_check_cmd_codes` hands `check_cmd_codes` the
+    time that it read the file, and each such docstring changes with it — `read=` takes the time.
+    `src/xippios/usda/gats/tasks.py` (sdk-usda-gats) — `_carried`, the same for a `product_type`
+    that no record of the HS10 list carries — the same.
+    `tests/test_codes.py` (sdk-faostat) — the tests that pin the refusal take its new class and
+    words — it names the list as upstream serves it with the day it was read.
+    `tests/test_count.py` (sdk-faostat) — the same — the same.
+    `tests/test_data.py` (sdk-faostat) — the same — the same.
+    `tests/test_series.py` (sdk-faostat) — the same — the same.
+    `tests/test_live.py` (sdk-faostat) — the same — the same.
+    `tests/test_tasks.py` (sdk-comtrade) — the same — the same.
+    `tests/test_get_suv.py` (sdk-comtrade) — the same — the same.
+    `tests/test_lists.py` (sdk-usda-gats) — the same — the same.
+    `README.md` (sdk-comtrade, sdk-faostat) — the class that it names for the refusal — the same.
+    `pyproject.toml` (sdk-comtrade, sdk-faostat, sdk-usda-gats) — `xippios-core~=0.5.6` and each of
+    its extras likewise, with `uv.lock` (§15, route (1)) — `from_live_list` stands from 0.5.6 on.
+
+### Changed
+
+- Conventions §2 name the one request in a run that a source's live workflow sends to the address
+  of a source it depends on, before its tests and without a credential, to see whether the
+  upstream's gateway refuses the runner, as the workflow's, sent by no task and no client. The rest
+  of the sentence stands: a source that depends on another sends nothing to a host that its
+  dependency sends to, and reaches that host through the dependency's tasks alone. Such a source
+  takes the question with `live.yml` by its update to sdk-template 0.5.1 and changes no file of its
+  own for this sentence. (ADR-0033, §2, https://github.com/xippios/sdk-core/issues/777,
+  https://github.com/xippios/sdk-template/issues/370)
+- `CLAUDE.md` names `client/keep.py` in its layout of the tree, the module that holds
+  `ParsedKeep`, as it names every other module of the package.
+  (ADR-0075, https://github.com/xippios/sdk-core/issues/757)
+- A source's release cites no run of `live.yml` whose pytest step was skipped, as on a runner that
+  the upstream's gateway refused, even where the run ended green. Such a run's log holds no line
+  `requests sent by the live run: <n>`, which core's testing plugin prints in that step after the
+  live tests, and the review checklist's item 13 judges a release's pull request by it. A source
+  takes `/release-prep`, which tells the live run by that line from sdk-template 0.5.1 on, by its
+  update of the template, and what its other files say of the live run follows the Hand-apply notes
+  of that release of the template.
+  (ADR-0076, ADR-0043, §12, https://github.com/xippios/sdk-core/issues/769,
+  https://github.com/xippios/sdk-template/issues/378)
+- Conventions §10 give each job of the live workflow its right, as sdk-template renders the file
+  from its 0.5.1 on: `live`, with the tests, holds `contents: read`, and `restart`, which reads no
+  secret and starts the workflow anew after a runner that the upstream's gateway refused, alone
+  holds `actions: write`. The sentence counts no jobs, so the one job `live` of an earlier tag of
+  the template meets it too. The key still reaches the pytest step of `live` alone, and no pull
+  request starts the workflow. (ADR-0032, §10, https://github.com/xippios/sdk-core/issues/763,
+  https://github.com/xippios/sdk-template/issues/378)
+- Conventions §10 give two more cases of a built answer a kind that stands: a recorded answer
+  handed to `classify` in memory under another address, for a state upstream was not seen in there,
+  is the fourth kind and its mark says so, and a body composed in a shape upstream sends, in a form
+  that it neither documents nor was seen to send, is the fifth where the test shows that the code
+  under test leaves it. The check that reads the marks keeps its code. The conventions read 1.35,
+  and the handover's section `Adopting core 0.5.6` says what each change of the release asks of a
+  source. (ADR-0043, §10, https://github.com/xippios/sdk-core/issues/740,
+  https://github.com/xippios/sdk-core/issues/750, https://github.com/xippios/sdk-core/issues/747)
+  - Hand-apply: `tests/test_api.py` (sdk-usda-esmis) — the mark of a recorded answer that a test
+    hands to `classify` in memory under another address, for a state upstream was not seen in
+    there, reads `kind 4` in place of `kind 3` and says that upstream was not seen to answer so
+    there — the third kind stands for a state that upstream answers alike at the other address.
+- A list task answers for a record that upstream lacks as upstream does: `NotFoundError` where
+  upstream says that it holds no such record, by a 404, by a refusal that names it or by its own
+  list that the call read, and the empty list with a note where upstream answers for a record that
+  it lacks with an empty list alone. §5 also makes a packaged table that no `check` declares a
+  packaged list there, and gives a period outside what upstream holds the empty list and a note
+  that names upstream's answer. No source's answer changes.
+  (ADR-0061, ADR-0041, ADR-0074, §5, https://github.com/xippios/sdk-core/issues/637,
+  https://github.com/xippios/sdk-core/issues/628)
+- A task that is given a code the packaged list lacks reads upstream's own list once, keeps it a
+  day and goes on where that list holds the code, so a code that upstream added later needs no new
+  release of the source: §5 states the look-up, its one request, the refusal of a code that
+  upstream's list lacks too and what the refusal of a value that is no code says once the call's
+  task awaited another, and keeps `check` for a source that has no list to read. §1 names `origin`
+  as the eighth word for a package's own arguments, by which a list task reads upstream's list on
+  request, and §4 names a code that the look-up admitted in `meta.names`. A source takes both in a
+  release of its own, the look-up by the Hand-apply note under `PackagedCodes.look_up` and `origin`
+  where a caller needs it, and changes nothing until then.
+  (ADR-0074, ADR-0041, ADR-0045, ADR-0061, ADR-0067, ADR-0073, §1, §4, §5,
+  https://github.com/xippios/sdk-core/issues/686, https://github.com/xippios/sdk-core/issues/775)
+
 ## [0.5.5] - 2026-12-19
 
 ### Changed
