@@ -689,6 +689,8 @@ async def get_joined_async(
         ),
         pytest.param((["R9", 5], 104), "Upstream's regions list was read.", id="the other type"),
         pytest.param((["R1", 5], 104), "This call read no list.", id="no list read"),
+        pytest.param((["R1"], "all"), "This call read no list.", id="a hint, no list read"),
+        pytest.param(([[]], 104), "This call read no list.", id="an empty list, no list read"),
         pytest.param(
             (["R9"], 9, get_areas_async), "Upstream's regions list was read.", id="a check"
         ),
