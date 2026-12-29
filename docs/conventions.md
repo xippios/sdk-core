@@ -1538,7 +1538,12 @@ which §12 bounds to one minor.
   `main` is no such run, whatever the merges after it changed, so a release whose base moved
   after its run waits for the next nightly or one more dispatch
   (https://github.com/xippios/sdk-core/issues/351,
-  https://github.com/xippios/sdk-core/issues/382; ADR-0043). A release PR
+  https://github.com/xippios/sdk-core/issues/382; ADR-0043). A run whose pytest step was
+  skipped, as on a runner that the upstream's gateway refused, is no such run either, even
+  where it ended green: its log holds no line `requests sent by the live run: <n>`, which
+  core's testing plugin prints in that step after the live tests, so the release waits for the
+  next nightly or one more dispatch (https://github.com/xippios/sdk-template/issues/378;
+  ADR-0043, decision 4; ADR-0076, decision 1). A release PR
   changes only `pyproject.toml`, `uv.lock`, `CHANGELOG.md`, `README.md`, `CLAUDE.md`,
   `docs/handover.md` and the fragments under `changelog/`, which it deletes. Release =
   the release PR merges on `main` → `publish.yml` tags `vX.Y.Z` from `pyproject.toml` on
