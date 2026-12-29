@@ -339,15 +339,19 @@ def _advice(closest: Sequence[tuple[str | int, str]], hint: str | None, reason: 
     return f"{' ' + hint if hint else ''}{' ' + reason if reason else ''}"
 
 
-def _asked(error: UnknownCode) -> UnknownCode:
-    """``error`` without ``Nothing was sent.``, for a check made once upstream was asked.
+def _asked(error: UnknownCode, sent: str = "") -> UnknownCode:
+    """``error`` with ``sent`` in place of ``Nothing was sent.``, once upstream was asked.
 
-    The switch of core's own check after the call, ``names_codes``, whose reason says that
-    upstream was asked (ADR-0045, amendment 2026-11-24). The first sentence is worded again
-    from the error's attributes, so a value whose text holds the sentence is left as given.
+    For a refusal that names the packaged list: that of core's own check after the call,
+    ``names_codes``, which leaves the sentence out, since its reason says that upstream was
+    asked (ADR-0045, amendment 2026-11-24), and that of a check or a look-up whose call read a
+    list before, which says so in ``sent`` (ADR-0074, decision 2). The first sentence is worded
+    again from the error's attributes, so a value whose text holds the sentence is left as given.
     """
     first = _not_listed(error.param, error.value, error.list_name, error.fetched)
-    error.message = first + error.message.removeprefix(f"{first} {_UNSENT}")
+    error.message = (
+        f"{first}{' ' + sent if sent else ''}{error.message.removeprefix(f'{first} {_UNSENT}')}"
+    )
     error.args = (error.message,)
     return error
 

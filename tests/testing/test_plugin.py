@@ -527,6 +527,70 @@ def test_every_memory_cache_is_empty_around_an_offline_test(
     result.assert_outcomes(passed=5)
 
 
+LOOK_UP_TESTS = """
+import pytest
+
+from xippios.core import Answer, PackagedList
+from xippios.core.models import utcnow
+
+RECORDS = [{"code": "R1"}, {"code": "R9"}]
+REGIONS = PackagedList(
+    param="regions", endpoint="listRegions", fetched="2026-10-23", records=RECORDS[:1]
+).codes("code")  # module-level, as a source declares its lists
+SENT = []
+
+
+async def get_regions():
+    SENT.append("listRegions")
+    return Answer(RECORDS, utcnow())
+
+
+@pytest.mark.anyio
+async def test_an_offline_test_looks_a_code_up():
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    assert len(SENT) == 1
+
+
+@pytest.mark.anyio
+async def test_the_next_test_reads_the_list_again():
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    assert len(SENT) == 2
+
+
+@pytest.mark.live
+@pytest.mark.anyio
+async def test_a_live_test_keeps_the_list_it_reads():
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    assert len(SENT) == 3
+
+
+@pytest.mark.live
+@pytest.mark.anyio
+async def test_so_the_next_live_test_sends_nothing():
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    assert len(SENT) == 3
+
+
+@pytest.mark.anyio
+async def test_an_offline_test_after_them_reads_the_list_again():
+    await REGIONS.look_up("region_code", "R9", get_regions)
+    assert len(SENT) == 4
+"""
+
+
+def test_every_list_a_look_up_kept_is_forgotten_around_an_offline_test(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A kept list would hide from the next test the request that its look-up sends
+    # (https://github.com/xippios/sdk-core/issues/686).
+    monkeypatch.setenv(LIVE_ENV, "1")
+    pytester.makepyfile(LOOK_UP_TESTS)
+    pytester.makeconftest('pytest_plugins = ["xippios.core.testing.plugin"]')
+    result = pytester.runpytest("--strict-markers")
+    result.assert_outcomes(passed=5)
+
+
 SUMMARY_TESTS = """
 import httpx
 import pytest

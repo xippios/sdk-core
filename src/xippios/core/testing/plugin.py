@@ -26,6 +26,7 @@ from xippios.core.client.keep import _clear_every_keep
 from xippios.core.client.quota import QuotaPolicy, _every_policy, _reset_every_policy
 from xippios.core.client.ratelimit import TokenBucket
 from xippios.core.contract import EnvVar
+from xippios.core.reference import _forget_kept_lists
 from xippios.core.tenants import Tenants, _tenants_declared
 from xippios.core.testing.built_answers import _install_census
 from xippios.core.testing.fixtures import fixture_path
@@ -468,6 +469,21 @@ def _restore_request_logger_levels() -> Iterator[None]:
     yield
     for name, level in saved.items():
         logging.getLogger(name).setLevel(level)
+
+
+@pytest.fixture(autouse=True)
+def _forget_looked_up_lists(request: pytest.FixtureRequest) -> Iterator[None]:
+    """No list that a look-up kept passes from one test to the next, unless marked ``live``.
+
+    ``PackagedCodes.look_up`` keeps upstream's list a day with a declaration that lives as long
+    as the process, so a kept one would hide the request that the next test's look-up sends.
+    """
+    if _marked(request, "live"):
+        yield
+        return
+    _forget_kept_lists()
+    yield
+    _forget_kept_lists()
 
 
 @pytest.fixture(scope="module")

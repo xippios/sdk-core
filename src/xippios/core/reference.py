@@ -9,8 +9,10 @@ them, is a ``PackagedList``: it loads the file, builds the ``ResultMeta`` of an 
 from it (ADR-0041), parses its records and writes the file. ``PackagedList.codes``
 declares its code field, its name field and its folding once, a ``PackagedCodes``, whose
 ``check`` returns an argument, one code or a list of codes, as given or raises
-``UnknownCode`` (ADR-0045), and from which ``names_codes`` names each code of a task's call,
-and a record's ``NamedBy`` each code of the answer's records, in ``meta.names`` (ADR-0067).
+``UnknownCode`` (ADR-0045), whose ``look_up`` reads the list that upstream serves for a code
+that the packaged one lacks (ADR-0074), and from which ``names_codes`` names each code of a
+task's call, and a record's ``NamedBy`` each code of the answer's records, in ``meta.names``
+(ADR-0067).
 ``matches`` is the ``search`` filter of the ``list_*`` tasks; ``closest``, by text, and
 ``nearest``, by number, find the known codes near a value that ``UnknownCode`` refuses.
 
@@ -23,17 +25,21 @@ import functools
 import inspect
 import json
 import os
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import UTC, date, datetime, time
+import weakref
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import UTC, date, datetime, time, timedelta
 from enum import Enum
 from importlib import resources
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Self, cast
+from typing import Any, Final, Self, cast
 
 import pydantic
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from xippios.core.client import Answer
 from xippios.core.errors import (
     _UNSENT,
     InvalidRequestError,
@@ -45,10 +51,12 @@ from xippios.core.errors import (
 from xippios.core.models import (
     Result,
     ResultMeta,
+    UpstreamModel,
     _code,
     _codes_in,
     _validation_text,
     parse,
+    utcnow,
 )
 
 __all__ = [
@@ -271,6 +279,85 @@ type _Strategy = Callable[[Any, Mapping[Any, str]], Sequence[tuple[Any, str]]]
 codes takes a text as well and returns no pair for one it does not read (ADR-0045, amendment
 2026-11-22)."""
 
+type _Wrapper = Callable[[], Awaitable[Answer[Sequence[UpstreamModel | Mapping[str, Any]]]]]
+"""The ``api/`` wrapper of a list, which takes no argument: its ``Answer`` holds the list's
+records, models or mappings under upstream's field names, and when it was retrieved."""
+
+_KEPT_FOR: Final = timedelta(days=1)
+"""How long a look-up's list is kept, from its answer's ``retrieved_at`` (ADR-0074, decision 1)."""
+
+_KEPT: "weakref.WeakKeyDictionary[PackagedCodes, PackagedCodes]" = weakref.WeakKeyDictionary()
+"""Each declaration to the list that upstream served for it, as its last look-up read it."""
+
+
+def _forget_kept_lists() -> None:
+    """Forget the list that each look-up kept; the testing plugin calls it around each test."""
+    _KEPT.clear()
+
+
+class _Call:
+    """What the look-ups of one call of a task did (ADR-0074, decisions 2 and 4)."""
+
+    __slots__ = ("names", "read", "tasks")
+
+    def __init__(self) -> None:
+        self.names: dict[tuple[PackagedCodes, str | int], str] = {}
+        """Each code that a look-up admitted, with its declaration, to the name upstream gives."""
+        self.read: list[str] = []
+        """The lists that a look-up read, each once, in order, as a refusal names it. One that
+        the wrapper's client answered from its cache is among them, since an ``Answer`` does not
+        say so."""
+        self.tasks = 0
+        """The decorated tasks that began in the call: the one that opened it and each that it
+        awaited."""
+
+    def sent(self, looked_up: str | None = None) -> str:
+        """What the call sent so far, as a refusal says it, ``Nothing was sent.`` for nothing.
+
+        A task looks its codes up before any other request (conventions §5), so a call of one
+        task sent nothing else. Of the requests of the tasks that it awaited the call knows
+        nothing: from then on the text says which lists were read, and no more.
+
+        ``looked_up`` is the list that the refusal names as upstream serves it, if it does, so
+        that a call that read this one alone says ``The list was read``, and one that read none
+        that the list was kept, since the refusal names the day of the read that brought it.
+        """
+        alone = self.tasks < 2
+        if not self.read and alone:
+            return _UNSENT
+        if not self.read:
+            kept = "The list was kept from an earlier call, and this call read no list."
+            return kept if looked_up else "This call read no list."
+        if self.read == [looked_up]:
+            lists = "The list was"
+        else:
+            lists = f"Upstream's {_and(self.read)} {'lists were' if self.read[1:] else 'list was'}"
+        return f"{lists} read{' and nothing else was sent' if alone else ''}."
+
+
+_CALL: ContextVar[_Call | None] = ContextVar("xippios_core_call", default=None)
+"""The call of a task that ``names_codes`` decorates, while it runs; ``None`` outside one."""
+
+
+def _this_call() -> _Call:
+    """The call of the decorated task that runs, or outside one a call of the caller's own."""
+    return _CALL.get() or _Call()
+
+
+@contextmanager
+def _one_call(*, stacked: bool) -> Iterator[None]:
+    """One call of a decorated task; a decorated task that it awaits is part of the same call.
+
+    ``stacked`` is a decorator over another of the same task, which the other counts.
+    """
+    call = _this_call()
+    call.tasks += not stacked
+    token = _CALL.set(call)
+    try:
+        yield
+    finally:
+        _CALL.reset(token)
+
 
 class PackagedCodes:
     """The codes of one packaged list, declared once, and the check of an argument (ADR-0045).
@@ -283,7 +370,9 @@ class PackagedCodes:
     list is declared, and kept with the declaration for the process.
 
     ``check`` is conventions §5's refusal of a code the packaged list lacks, in one call, for
-    one code or a list of them; the live comparison of a list
+    one code or a list of them, and ``look_up`` the way past it where upstream serves the list:
+    awaited, it reads that list for a code that the packaged one lacks and keeps it a day with
+    the declaration (ADR-0074). The live comparison of a list
     (https://github.com/xippios/sdk-core/issues/374) and the names of a request's codes in
     ``meta`` (https://github.com/xippios/sdk-core/issues/375) read the same declaration
     through ``code``, ``list_name``, ``packaged``, ``integer`` and ``name_of``, the members
@@ -292,6 +381,7 @@ class PackagedCodes:
     """
 
     __slots__ = (
+        "__weakref__",
         "_code",
         "_fold_case",
         "_folded",
@@ -356,7 +446,9 @@ class PackagedCodes:
         """The name of the code ``value`` stands for, compared as ``check`` compares it.
 
         A code listed twice keeps the name of its first record, and a code without a name,
-        every code of a list of values among them, is named by its own text.
+        every code of a list of values among them, is named by its own text. During a call of
+        a task that ``names_codes`` decorates, a code that a ``look_up`` of that call admitted
+        has the name that upstream's list holds for it (ADR-0074, decision 4).
 
         Args:
             value: A code as a caller gives it, e.g. ``"r1"`` for a folded list, ``10``
@@ -365,10 +457,16 @@ class PackagedCodes:
         Returns:
             The code's name as its record holds it, e.g. ``"North"``, and for a list of
             values the code as upstream spells it, ``"R1"``; ``None`` when the list lacks
-            the code or ``value`` is of the other type.
+            the code and no look-up of the call admitted it, or ``value`` is of the other type.
         """
-        found = self._canonical(_plain(value))
-        return None if found is None else self._names[found]
+        plain = _plain(value)
+        found = self._canonical(plain)
+        if found is not None:
+            return self._names[found]
+        call = _CALL.get()
+        if call is None or not self._typed(plain):
+            return None
+        return call.names.get((self, self._compared(plain)))
 
     def check[V](
         self,
@@ -392,7 +490,8 @@ class PackagedCodes:
 
         A task calls ``check`` before any request of the call, which makes the sentence of
         each refusal, ``Nothing was sent.``, true (conventions §5; ADR-0045, amendment
-        2026-11-24)::
+        2026-11-24). Where a ``look_up`` of the same call read a list before, the refusal says
+        that in its place (ADR-0074, decision 2)::
 
             REGIONS.check("region_code", ["R1", "R9"])
             # UnknownCode: 'R9' is not a region_code in the packaged regions list (fetched
@@ -439,46 +538,199 @@ class PackagedCodes:
                 reason and the source. Or the list is empty: the refusal names the codes
                 the parameter takes, then ``otherwise``.
         """
+        call = _this_call()
+        sent = call.sent() if call.read else _UNSENT  # as before where no look-up read a list
         codes: Sequence[object] = value if isinstance(value, list | tuple) else [value]
         if not codes:
-            raise self._empty(param, otherwise)
+            raise self._empty(param, otherwise, sent=sent)
         for code in codes:
-            refusal = self._refusal(
-                param, code, hints=hints, otherwise=otherwise, strategy=closest, reason=reason
-            )
-            if refusal is not None:
-                raise refusal
+            plain = _plain(code)
+            if self._canonical(plain) is None:
+                raise self._refusal(
+                    param,
+                    plain,
+                    hints=hints,
+                    otherwise=otherwise,
+                    strategy=closest,
+                    reason=reason,
+                    sent=sent,
+                )
         return value
+
+    async def look_up[V](
+        self,
+        param: str,
+        value: V,
+        fetch: _Wrapper,
+        *,
+        hints: Mapping[str, str] | None = None,
+        otherwise: str | None = None,
+        closest: _Strategy | None = None,
+        reason: str | None = None,
+    ) -> V:
+        """``value`` as the caller gave it, a code the packaged list lacks looked up upstream.
+
+        ``check`` for a source whose upstream serves the list, which a code that upstream added
+        after the list was packaged passes (ADR-0074). A code that the packaged list holds
+        sends nothing. For one it lacks, ``fetch`` reads the list as upstream serves it, once
+        however many codes of ``value`` are new, and the list is kept a day with the declaration,
+        counted from its answer's ``retrieved_at``, so a second miss sends nothing. What is no
+        code, a value of ``hints``, one of the other type and an empty list, is refused as
+        ``check`` refuses it, before any code beside it is looked up::
+
+            await REGIONS.look_up("region_code", "R9", api.get_regions)  # "R9", added since
+            await REGIONS.look_up("region_code", "R7", api.get_regions)
+            # UnknownCode: 'R7' is not a region_code in the regions list as upstream serves it
+            # (read 2026-12-28). Nothing was sent. ...
+
+        A task awaits its look-ups one after the other, once every check that sends nothing
+        passed and before any other request of the call, and counts one request more per list
+        in the most that its description states (conventions §5, §8). ``names_codes`` on the
+        task is what makes its look-ups those of one call: the answer names each code that
+        they admitted, and a refusal says which lists the call read and that nothing else was
+        sent. Once the task awaited another decorated task, whose requests the call does not
+        see, a refusal says which lists were read and no more, so a task that awaits others
+        looks its codes up itself first. A look-up awaited outside a decorated task knows of its
+        own request alone, and no answer names its code. The list is kept for every caller of
+        the process, so a multi-tenant source looks no code up in a list that differs between
+        its tenants (conventions §7).
+
+        Args:
+            param: As ``check`` takes it.
+            value: As ``check`` takes it.
+            fetch: The list's ``api/`` wrapper, which takes no argument and returns an
+                ``Answer`` of the list's records, e.g. ``api.get_regions``: models, read
+                through ``dump_upstream``, or mappings under upstream's field names, a list of
+                values as records of one field. A source whose ``params.py`` cannot import its
+                ``api`` is handed it by the task.
+            hints: As ``check`` takes it.
+            otherwise: As ``check`` takes it.
+            closest: As ``check`` takes it; for a code that upstream's list lacks too, it is
+                asked for that list's codes.
+            reason: As ``check`` takes it.
+
+        Returns:
+            ``value``, the very object given.
+
+        Raises:
+            UnknownCode: Upstream's list lacks the code too: the refusal names that list and
+                the day it was read, says what the call sent, and names the closest codes of
+                that list, or ``otherwise``, the reason and the source. Where the list was kept
+                from an earlier call and this call read none, it says ``Nothing was sent.``, or,
+                once the task awaited another decorated task, that the list was kept. Or the
+                value is one of ``hints``.
+            InvalidRequestError: As ``check`` raises it.
+            ValidationError: The records that ``fetch`` returned do not fit the declaration,
+                as ``PackagedList.codes`` refuses them; the text names the operation and the
+                field, and the records are on ``raw``.
+            XippiosError: What ``fetch`` raises, as it is; no list is then kept.
+        """
+        call = _this_call()
+        codes: Sequence[object] = value if isinstance(value, list | tuple) else [value]
+        if not codes:
+            raise self._empty(param, otherwise, sent=call.sent())
+        newer = [code for code in map(_plain, codes) if self._canonical(code) is None]
+        for code in newer:
+            if not self._typed(code) or _hint(code, hints) is not None:
+                raise self._refusal(
+                    param,
+                    code,
+                    hints=hints,
+                    otherwise=otherwise,
+                    strategy=closest,
+                    reason=reason,
+                    sent=call.sent(),
+                )
+        if not newer:
+            return value
+        served = self._kept()
+        if served is None:
+            if self._list_name not in call.read:
+                call.read.append(self._list_name)  # before the request: once sent, it is said
+            served = await self._read(fetch)
+        names: dict[tuple[PackagedCodes, str | int], str] = {}
+        for code in newer:
+            name = served.name_of(code)
+            if name is None:
+                close = self._closest(code, closest, served._shown_names())
+                raise UnknownCode.from_live_list(
+                    param,
+                    cast(str | int, code),
+                    list_name=self._list_name,
+                    read=served._packaged.fetched,
+                    sent=call.sent(self._list_name),
+                    closest=close,
+                    hint=None if close else otherwise,
+                    reason=reason,
+                    source=self._source,
+                )
+            names[self, self._compared(code)] = name
+        call.names.update(names)
+        return value
+
+    def _kept(self) -> "PackagedCodes | None":
+        """The list that an earlier look-up read less than a day ago, ``None`` for none."""
+        served = _KEPT.get(self)
+        if served is None or utcnow() - served._packaged.fetched >= _KEPT_FOR:
+            return None
+        return served
+
+    async def _read(self, fetch: _Wrapper) -> "PackagedCodes":
+        """The list that upstream serves, declared as this one is, and kept with it."""
+        answer = await fetch()
+        records = [
+            record.dump_upstream() if isinstance(record, UpstreamModel) else dict(record)
+            for record in answer.payload
+        ]
+        listed = self._packaged.model_copy(
+            update={"fetched": answer.retrieved_at, "note": None, "records": records}
+        )
+        try:
+            served = listed.codes(
+                self._code,
+                self._name,
+                fold_case=self._fold_case,
+                list_name=self._list_name,
+                source=self._source,
+            )
+            if records and served._integer != self._integer:
+                raise ValueError(
+                    f"{self._list_name}: upstream serves {served._kind()} codes, and the packaged "
+                    f"list holds {self._kind()} codes"
+                )
+        except ValueError as exc:
+            subject = f"{self._source or ''} {listed.endpoint}".strip()
+            _raise(ValidationError(f"{subject}: {exc}", raw=records, source=self._source))
+        _KEPT[self] = served
+        return served
 
     def _refusal(
         self,
         param: str,
-        code: object,
+        plain: object,
         *,
         hints: Mapping[str, str] | None,
         otherwise: str | None,
         strategy: _Strategy | None,
         reason: str | None,
-        asked: bool = False,
-    ) -> InvalidRequestError | None:
-        """The refusal of one code, ``None`` for a code the list holds.
+        sent: str,
+    ) -> InvalidRequestError:
+        """The refusal of a value that the packaged list lacks.
 
-        ``asked`` is the switch of core's own check after the call, ``names_codes``: its
-        refusal leaves out ``Nothing was sent.``, since upstream was asked, and its reason
-        says so (ADR-0045, amendment 2026-11-24).
+        ``sent`` is what the call sent before it, for ``check`` and ``look_up`` nothing or the
+        lists that a look-up read, and an empty text for core's own check after the call,
+        ``names_codes``, whose reason says that upstream was asked (ADR-0045, amendment
+        2026-11-24).
         """
-        plain = _plain(code)
-        if self._canonical(plain) is not None:
-            return None
         hint = _hint(plain, hints)
         if hint is None and not self._typed(plain):
             return self._wrong_type(
-                param, plain, otherwise=otherwise, strategy=strategy, reason=reason, asked=asked
+                param, plain, otherwise=otherwise, strategy=strategy, reason=reason, sent=sent
             )
         close: Sequence[tuple[Any, str]] = ()
         outdated = hint is None  # the table's value is no code: no refresh makes it one
         if hint is None:
-            close = self._closest(plain, strategy)
+            close = self._closest(plain, strategy, self._shown_names())
             hint = None if close else otherwise
         refusal = UnknownCode(
             param,
@@ -491,14 +743,14 @@ class PackagedCodes:
             source=self._source,
             outdated=outdated,
         )
-        return _asked(refusal) if asked else refusal
+        return refusal if sent == _UNSENT else _asked(refusal, sent)
 
-    def _empty(self, param: str, otherwise: str | None) -> InvalidRequestError:
+    def _empty(self, param: str, otherwise: str | None, sent: str) -> InvalidRequestError:
         """The refusal of an empty list of codes, which names what ``param`` takes."""
         return InvalidRequestError(
             f"{param} lists no code: it takes one or more {self._kind()} codes of the packaged "
             f"{self._list_name} list (fetched {self._packaged.fetched:%Y-%m-%d}){self._such()}. "
-            f"{_UNSENT}{' ' + otherwise if otherwise else ''}",
+            f"{sent}{' ' + otherwise if otherwise else ''}",
             source=self._source,
         )
 
@@ -523,6 +775,10 @@ class PackagedCodes:
             return self._folded.get(cast(str, plain).casefold())
         return cast(str | int, plain) if plain in self._names else None
 
+    def _compared(self, plain: object) -> str | int:
+        """A value of the list's type as the list compares it, without case where it folds."""
+        return cast(str, plain).casefold() if self._fold_case else cast(str | int, plain)
+
     def _shown_names(self) -> Mapping[str | int, str]:
         """Each code to its name as a refusal shows it, white space collapsed, as upstream pads."""
         if self._shown is None:
@@ -531,8 +787,10 @@ class PackagedCodes:
             )
         return self._shown
 
-    def _closest(self, plain: Any, strategy: _Strategy | None) -> list[tuple[Any, str]]:
-        shown = self._shown_names()
+    def _closest(
+        self, plain: Any, strategy: _Strategy | None, shown: Mapping[str | int, str]
+    ) -> list[tuple[Any, str]]:
+        """The codes of ``shown`` closest to ``plain``, this list's or upstream's own."""
         if strategy is not None:
             return list(strategy(plain, shown))
         if self._integer:
@@ -547,15 +805,15 @@ class PackagedCodes:
         otherwise: str | None,
         strategy: _Strategy | None,
         reason: str | None,
-        asked: bool,
+        sent: str,
     ) -> InvalidRequestError:
         """The refusal of a value that is not of the list's type (ADR-0045, decision 4).
 
         A text that is no number, given for integer codes, is named by the source's strategy
         first, as an ISO code names the area it stands for, and by name where the strategy
         names none or none is given (ADR-0045, decision 4, amended 2026-11-22). After its
-        first sentence it says that nothing was sent unless ``asked``, as ``UnknownCode``
-        does, and it ends with the ``reason`` (conventions §5).
+        first sentence it says ``sent``, that nothing was sent say, as ``UnknownCode`` does,
+        and it ends with the ``reason`` (conventions §5).
         """
         shown = self._shown_names()
         tail = ""
@@ -571,7 +829,7 @@ class PackagedCodes:
             text = str(plain)
             if self._canonical(text) is not None:
                 tail = f" Pass it as the text {text!r}."
-            elif close := self._closest(text, strategy):
+            elif close := self._closest(text, strategy, shown):
                 tail = f" Did you mean {_named(close)}?"
         if not tail and otherwise:
             tail = f" {otherwise}"
@@ -581,7 +839,7 @@ class PackagedCodes:
         return InvalidRequestError(
             f"{plain!r} is not {'an' if self._integer else 'a'} {kind} code: {param} takes the "
             f"{kind} codes of the packaged {self._list_name} list (fetched "
-            f"{self._packaged.fetched:%Y-%m-%d}){self._such()}.{'' if asked else ' ' + _UNSENT}"
+            f"{self._packaged.fetched:%Y-%m-%d}){self._such()}.{' ' + sent if sent else ''}"
             f"{tail}",
             source=self._source,
         )
@@ -631,7 +889,8 @@ def names_codes[F: Callable[..., Any]](**codes: PackagedCodes) -> Callable[[F], 
       its text for a list of text codes, as a task whose parameter takes upstream's text or
       its integers sends them;
     - each code stands once, under its text as the caller gave it, with the name its list
-      holds, runs of white space collapsed as a refusal shows it.
+      holds, or upstream's own list for a code that a look-up of the call admitted, runs of
+      white space collapsed as a refusal shows it.
 
     Names the answer carries already are kept, those of its records or of a composed answer
     say, beside the decorator's own, which take a code's place where both name it, so two
@@ -641,6 +900,11 @@ def names_codes[F: Callable[..., Any]](**codes: PackagedCodes) -> Callable[[F], 
     and that the answer is withheld, and without ``Nothing was sent.``, the sentence of a
     refusal before the call (ADR-0045, amendment 2026-11-24). What the task raises passes as
     raised, and the answer's own object is not changed.
+
+    The decorator tells core where a call starts and ends, and so which look-ups are its own
+    (``PackagedCodes.look_up``): a code that one of them admitted is named, in the request and
+    in the answer's records, and one that an earlier call looked up is not (ADR-0074, decision
+    4). A decorated task that a decorated task awaits is part of its call.
 
     Args:
         **codes: Each code parameter of the task to the list that names its codes, e.g.
@@ -705,14 +969,16 @@ def _naming(task: Callable[..., Any], codes: Mapping[str, PackagedCodes]) -> Cal
 
         @functools.wraps(task)
         async def named_async(*args: Any, **kwargs: Any) -> Any:
-            return answer(await task(*args, **kwargs), args, kwargs)
+            with _one_call(stacked=bool(inner)):
+                return answer(await task(*args, **kwargs), args, kwargs)
 
         wrapper = named_async
     else:
 
         @functools.wraps(task)
         def named(*args: Any, **kwargs: Any) -> Any:
-            return answer(task(*args, **kwargs), args, kwargs)
+            with _one_call(stacked=bool(inner)):
+                return answer(task(*args, **kwargs), args, kwargs)
 
         twin = getattr(task, "async_fn", None)  # a sync facade's, which the adapters await
         if twin is not None and inspect.iscoroutinefunction(twin):
@@ -771,14 +1037,14 @@ def _with_names(
 
 
 def _name(param: str, member: object, listed: PackagedCodes) -> tuple[str, str]:
-    """``member``'s text as given and the name ``listed`` holds for it, or the list's refusal."""
+    """``member``'s text as given and the name ``listed`` gives it, or the list's refusal."""
     text, read = _code(member, listed.integer)
-    refusal = listed._refusal(  # a code the list lacks withholds the answer, upstream asked
-        param, read, hints=None, otherwise=None, strategy=None, reason=_WITHHELD, asked=True
-    )
-    if refusal is not None:
-        raise refusal
-    return text, " ".join((listed.name_of(read) or text).split()) or text
+    name = listed.name_of(read)
+    if name is None:  # a code the list lacks withholds the answer, upstream asked
+        raise listed._refusal(
+            param, read, hints=None, otherwise=None, strategy=None, reason=_WITHHELD, sent=""
+        )
+    return text, " ".join(name.split()) or text
 
 
 def _article(word: str) -> str:

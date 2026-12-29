@@ -2683,7 +2683,9 @@ LOOK_UP_RULES = [
     pytest.param(5, 2, ("`UnknownCode`", "the day it was read", "sent"), id="s5-its-refusal"),
     pytest.param(5, 2, ("`Nothing was sent.`", "before any other request"), id="s5-its-place"),
     pytest.param(5, 3, ("`UnknownCode`", "ADR-0041, decision 8"), id="s5-no-list-to-read"),
-    pytest.param(5, 3, ("`check`", "awaited"), id="s5-beside-check"),
+    pytest.param(
+        5, 3, ("`look_up(param, value, fetch)`", "`check`", "awaited"), id="s5-beside-check"
+    ),
 ]
 
 

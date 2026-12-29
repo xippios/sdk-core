@@ -803,12 +803,12 @@ the rest of the prefix (`xippios.core.testing`).
 
 ## Reference data and generated enums
 
-A list a source fetches from one upstream operation and ships, so that its `list_*`
-tasks and its argument checks need no call, is a `PackagedList`: `reference/<name>.json`
-with `{"param", "endpoint", "fetched", "records"}` and an optional free-text `"note"`,
-upstream's records under upstream's field names; any other key is refused. `<name>` is
-the parameter, or a name of the list's own where two lists derive from one parameter.
-The refresh script writes it; the tasks read it:
+A list a source fetches from one upstream operation and ships, so that its `list_*` tasks
+answer and each code that the list holds passes its check with no request, is a
+`PackagedList`: `reference/<name>.json` with `{"param", "endpoint", "fetched", "records"}` and
+an optional free-text `"note"`, upstream's records under upstream's field names; any other key
+is refused. `<name>` is the parameter, or a name of the list's own where two lists derive from
+one parameter. The refresh script writes it; the tasks read it:
 
 ```python
 from datetime import UTC, datetime
@@ -866,7 +866,9 @@ A code checked against a list that the source read from upstream, in this call o
 one, is refused with the same error, worded by `UnknownCode.from_live_list`. It names the list
 as upstream serves it and the day it was read, and says in the caller's own words, `sent=`, what
 the call sent, in place of `Nothing was sent.`. It names no packaged list and leaves out the
-sentence on a list out of date (https://github.com/xippios/sdk-core/issues/743):
+sentence on a list out of date (https://github.com/xippios/sdk-core/issues/743). `look_up`
+raises it for a packaged list, as told below, and a source that packages no list raises it
+itself:
 
 ```python
 answer = await api.get_regions()  # upstream's own list, read in this call
@@ -891,15 +893,16 @@ it without case, and the `PackagedCodes` it returns checks an argument in one ca
 §5's refusal of an unknown code (ADR-0045). `check` takes one code or a list of codes, several
 values of one filter, and returns the value itself, so the task sends it, and records it in
 `meta.request`, as the caller gave it: under `fold_case=True` the caller's spelling, which
-upstream compares without case. A list is checked in its order and refused for its first code
-that the check refuses, and an empty list is refused, naming the codes the parameter takes. A
-task calls `check` before any request of the call, and each refusal says `Nothing was sent.`
-after its first sentence (ADR-0045, amendment 2026-11-24). A list's codes are text or integers,
-as its records hold them, and a value of the other type is refused with `InvalidRequestError`,
-never compared by its text: `"104"` for integer codes reads `Pass it as the integer 104.`, and
-another text names the codes that the source's `closest=` strategy names for it, such as
-`842 (USA)` for `"US"`, else the codes by name (ADR-0045, decision 4, amended 2026-11-22). So
-a strategy of integer codes takes a text as well, and returns no pair for one it does not read.
+upstream compares without case. A list is checked in its order and refused for its first code that
+the check refuses, and an empty list is refused, naming the codes the parameter takes. A task calls
+`check` before any request of the call, and each refusal says `Nothing was sent.` after its first
+sentence (ADR-0045, amendment 2026-11-24), except that one made after a look-up of the same call
+read a list names that list in its place (ADR-0074, decision 2). A list's codes are text or
+integers, as its records hold them, and a value of the other type is refused with
+`InvalidRequestError`, never compared by its text: `"104"` for integer codes reads `Pass it as the
+integer 104.`, and another text names the codes that the source's `closest=` strategy names for it,
+such as `842 (USA)` for `"US"`, else the codes by name (ADR-0045, decision 4, amended 2026-11-22).
+So a strategy of integer codes takes a text as well, and returns no pair for one it does not read.
 The refusal ends with the `reason=`, as `UnknownCode` does.
 
 ```python
@@ -937,15 +940,72 @@ it itself (ADR-0059, decision 2). `enums.py` is generated from the packaged list
 reference refresh script's frame, which holds the renderer, as its section below has it
 (ADR-0062, decision 13).
 
+### A code that upstream added after the list was packaged
+
+`check` refuses a code that upstream added since the source's last release. Where upstream
+serves the list, a task awaits `look_up(param, value, fetch)` in its place, which takes the
+list's `api/` wrapper beside what `check` takes (conventions §5, ADR-0074):
+
+```python
+@names_codes(region_code=REGIONS)  # makes the task's look-ups those of one call
+async def get_series_async(region_code: str, year: int) -> Result[list[Row]]:
+    validate_year(year)  # what is refused without a request comes first
+    await REGIONS.look_up(  # the value as given, or UnknownCode
+        "region_code",
+        region_code,
+        api.get_regions,  # returns Answer[list[Region]], each a record of upstream's list
+        reason="Example answers unknown codes with an empty result, so the package refuses them.",
+    )
+    answer = await api.get_series(region_code, year)  # only then the task's own request
+    ...
+```
+
+A code that the packaged list holds sends nothing. For one it lacks, `look_up` reads the list
+through the wrapper, once however many codes of the value are new, and returns the value as
+given where that list holds them. It keeps the list a day with the declaration, counted from the
+answer's `retrieved_at`, so a second miss sends nothing. A code that upstream's list lacks too is
+refused with `UnknownCode.from_live_list`, the closest codes read from that list. A hinted value,
+a value of the other type and an empty list are refused as `check` refuses them, before a code
+beside them is looked up. An error of the wrapper's request is raised as it is, and no list is
+kept. A mistyped code costs the request too, so the task's description counts one request per
+list that it looks a code up in (conventions §8).
+
+`names_codes` on the task tells core where a call starts and ends. A refusal after a list was read,
+one of `check` among them, says so, `Upstream's regions list was read and nothing else was sent.`,
+and `Nothing was sent.` stands only where the call read none. Core does not see the requests of
+another decorated task that the task awaited: from then on a refusal after a list was read says
+that alone, `Upstream's regions list was read.`, and one of `look_up` in a call that read none says
+`This call read no list.`, or `The list was kept from an earlier call, and this call read no list.`
+where a kept list lacks the code. So a task that awaits others looks its codes up itself first. A
+look-up awaited outside a decorated task knows of its own request alone, and no answer names its
+code. A task awaits its look-ups one after the other, since two awaited at once each read the list.
+The wrapper gives records, models or mappings under upstream's field names, a list of values as
+records of one field, as the reference refresh takes them; records that do not fit the declaration
+raise `ValidationError`. A source whose `params.py` cannot import its `api` takes the wrapper as an
+argument there, and the task hands it over:
+
+```python
+# params.py
+type Fetch = Callable[[], Awaitable[Answer[Sequence[UpstreamModel]]]]
+
+
+async def validate_region_code(region_code: str, fetch: Fetch) -> str:
+    return await REGIONS.look_up("region_code", region_code, fetch, reason=REASON)
+```
+
+`check` stays for a source that has no list of upstream's to read, and answers from the packaged
+list alone, after a look-up too.
+
 ### The names of codes in an answer
 
 A country argument takes upstream's own code and no second one, and every answer names the
 country it stands for, since a known code can be another country than the caller meant: in a
 list where `CN` is Comoros, China is `CH`. `meta.names` maps a code parameter of the request,
 or a code field of the answer's records, to its codes and the names that its packaged list
-holds (conventions §4, ADR-0067). A task declares the list of each code parameter with
-`names_codes`, and a record's model declares the list of each code field with `NamedBy`, so
-that every task that returns the model is named:
+holds, or upstream's own list for a code that a look-up of the call admitted (conventions §4,
+ADR-0067, ADR-0074). A task declares the list of each code parameter with `names_codes`, and a
+record's model declares the list of each code field with `NamedBy`, so that every task that
+returns the model is named:
 
 ```python
 from typing import Annotated
@@ -999,21 +1059,24 @@ The task checks its codes before the call, with its hints and its reason, so a c
 lacks never reaches the decorator. One that does, a code sent unchecked, is refused after the
 call with the list's own refusal, `UnknownCode`, whose reason says that upstream was asked
 and that the answer is withheld, without the `Nothing was sent.` of a refusal before the call
-(ADR-0045, amendment 2026-11-24). The name is the one the source's own list holds for the code,
-so nothing is mapped between sources (ADR-0028).
+(ADR-0045, amendment 2026-11-24). A code that a look-up of the call admitted is named instead, by
+the list that upstream serves. The name is the one the source's own list holds for the code, so
+nothing is mapped between sources (ADR-0028).
 
 A `Result`, built or validated, names the codes of the records its data holds, in a list, a
 tuple, a set or a mapping's values and in a record's fields whose annotation names a model, in
 `meta.names` under the field's name. A record's code that its list lacks is no fault of the
 call, since upstream returned it: the answer stands, the code is left out of the map, and one
-note per field says which codes are left out. A field marked `NamedBy("item")` names its code by
-the field of the same record in which upstream sends the name, so the name stands on the record
-beside its code and `meta.names` takes nothing for it. A mark reads on the field and on an
-optional code, `Annotated[str, NamedBy(REGIONS)] | None`. A mark that cannot name, a field
-marked twice, a mark on a list's items or in a union of codes, which no answer reads, a marked
-field that holds no code, text or integers, one or a list of them, or a named field that is no
-other field of the model or holds no text, raises `TypeError` when an answer holds the record,
-and the family check names it first. Where two models of one answer mark fields of one name
+note per field says which codes are left out. A code that a look-up of the same call admitted is
+named and not noted, while one that an earlier call looked up is left out as any other, so that an
+answer does not depend on the calls before it (ADR-0074, decision 4). A field marked
+`NamedBy("item")` names its code by the field of the same record in which upstream sends the name,
+so the name stands on the record beside its code and `meta.names` takes nothing for it. A mark
+reads on the field and on an optional code, `Annotated[str, NamedBy(REGIONS)] | None`. A mark that
+cannot name, a field marked twice, a mark on a list's items or in a union of codes, which no answer
+reads, a marked field that holds no code, text or integers, one or a list of them, or a named field
+that is no other field of the model or holds no text, raises `TypeError` when an answer holds the
+record, and the family check names it first. Where two models of one answer mark fields of one name
 with two lists, each list's note says its own gaps and no code that the other names.
 
 `meta.notes` holds one sentence per fact that a task says about its answer and that neither a
@@ -1872,7 +1935,8 @@ TENANTS = Tenants(
   it), no `QuotaPolicy` pauses, refuses or stays spent from one test to the next
   (`rate_limited` keeps the pause too), every `MemoryCache` and every `ParsedKeep` starts
   and ends empty (a cache backend of the source's own is the source's to clear; ADR-0075,
-  decision 5), and every `EnvKeyAuth`
+  decision 5), no list that a look-up kept (`PackagedCodes.look_up`) passes from one test
+  to the next, and every `EnvKeyAuth`
   sends `PLACEHOLDER_KEY` while each secret variable of `_client.ENV_VARS` holds it, a
   pattern once for each reserved tenant of the `Tenants` that `_client.py` holds (fixture
   `placeholder_api_key`), whatever the shell or an earlier live test left behind. The
