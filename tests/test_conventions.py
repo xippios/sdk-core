@@ -231,9 +231,14 @@ def test_adr_0032_gives_the_live_workflow_its_second_job_in_its_last_amendment()
         "`uv run pytest -m live`",
         "No pull request",
         "secrets differ",
-        "`requests sent by the live run: <n>`",  # a refused run is green without a live test
+        "`requests sent by the live run: <n>`",  # which no refused run prints, green or red
     ):
         assert name in kept, f"{LIVE_RECORD}'s amendment, what stays: no {name!r}"
+    # A refused run is green at the first and the second refusal alone: at the third in a row its
+    # job `restart` fails (the review of https://github.com/xippios/sdk-core/pull/770).
+    refused = sentence(kept, "without a failure")
+    for name in ("first", "second", "third", "`restart`"):
+        assert name in refused, f"{LIVE_RECORD}'s amendment, a refused run: no {name!r}"
     assert closing.endswith("stand as written."), closing[-60:]
     records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
     assert [entry["by"] for entry in records[LIVE_RECORD]["amended"]] == [
