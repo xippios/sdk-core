@@ -858,6 +858,10 @@
         {
           "date": "2026-11-21",
           "by": "https://github.com/xippios/sdk-core/issues/382"
+        },
+        {
+          "date": "2026-12-29",
+          "by": "https://github.com/xippios/sdk-core/issues/747"
         }
       ],
       "amends": [],

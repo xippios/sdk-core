@@ -1,7 +1,8 @@
 # ADR-0043: The cases that the reviews of the sources' adoptions settled
 
 Status: Accepted · Date: 2026-11-21 · Decided by https://github.com/xippios/sdk-core/issues/355 ·
-Amended 2026-11-21 by https://github.com/xippios/sdk-core/issues/382
+Amended 2026-11-21 by https://github.com/xippios/sdk-core/issues/382 ·
+Amended 2026-12-29 by https://github.com/xippios/sdk-core/issues/747
 
 ## Context
 
@@ -124,3 +125,31 @@ the commit of a release's live run.
 
 Conventions §5, §10, §12 and §15, the review checklist's items 3, 4, 12 and 13 and the definition
 of done's Adoption PR block state its decisions from 1.29 on.
+
+## Amendment 2026-12-29
+
+Amended by https://github.com/xippios/sdk-core/issues/747: beside decision 5's three cases between
+the kinds of a built answer, two more take a kind that stands, in the two points below, and no
+sixth kind is added.
+
+(a) **A recorded answer under another address, in memory.** A recorded answer handed to `classify`
+in memory under another address, for a state upstream was not seen in there, is the fourth kind,
+and its mark says that upstream was not seen to answer so there. The body is upstream's own and
+the address is what the test changes, as sdk-usda-esmis hands `classify` its gateway's recorded
+403 under a file's address (https://github.com/xippios/sdk-core/issues/740). The third kind keeps
+its condition, a state that upstream answers alike at the other address, and it keeps every replay
+that a route answers for another request, which the census holds to `kind 3` (ADR-0064,
+decision 5).
+
+(b) **A composed body in a form that upstream was not seen to send.** A body composed in a shape
+upstream sends, in a form that it neither documents nor was seen to send, is the fifth kind where
+the test shows that the code under test leaves it, as sdk-usda-fas composes its gateway's error
+body with a code that names no key at HTTP 401 and shows that the gateway's `classify` answers
+`None` (https://github.com/xippios/sdk-core/issues/750,
+https://github.com/xippios/sdk-usda-fas/issues/24). Such a body in a form that the snapshot
+documents stays the second kind.
+
+Both points keep the five kinds and their numbers, so the check that reads the marks keeps its
+code. Conventions §10 states each point in one sentence that cites it, from 1.35 on, and the
+review checklist's item 4 judges by both. The rest of decision 5 and the other decisions stand as
+written.

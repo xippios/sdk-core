@@ -16,7 +16,8 @@ history and the adoption's items once, ADR-0069's failed release run in §12, AD
 release PR, told by its title once core's version leads its tag, ADR-0072's host, which keeps
 its own, ADR-0073's parts of one answer that a package cuts itself, a field on request and the
 text of an HTML part, ADR-0074's look-up on a miss of the packaged list and the `origin` of a
-list task, and ADR-0075's keep of parsed values beside the response cache.
+list task, ADR-0075's keep of parsed values beside the response cache, and the handover's
+section on core 0.5.6, which says what each of its changes asks of a source.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -45,7 +46,10 @@ RECORD = "ADR-0043"
 QUESTIONS = (
     "https://github.com/xippios/sdk-core/issues/355",  # the versions of an entry, no rewording
     "https://github.com/xippios/sdk-core/issues/382",  # the live run on the release's base
+    "https://github.com/xippios/sdk-core/issues/747",  # two more cases between §10's kinds
 )
+BUILT = f"{RECORD}, decision 5, amendment 2026-12-29"
+"""The amendment that gives two more cases between §10's kinds a kind, in points a and b."""
 
 
 def flat(text: str) -> str:
@@ -101,7 +105,7 @@ RULES = [
         id="s5-a-decoder-s-subject",
     ),
     # §10: the three cases between the kinds of a built answer, each with the invented source's
-    # case (sdk-core#345; ADR-0068, decision 2).
+    # case (sdk-core#345; ADR-0068, decision 2), beside the two of `BUILT` below.
     pytest.param(
         10,
         "changed in its status, its content type and its body at once is a new answer composed "
@@ -320,7 +324,7 @@ def test_each_rule_of_a_series_message_is_one_sentence_that_cites_its_amendment(
     ("number", "phrase"),
     [
         pytest.param(3, "a refusal the package makes of the call as given", id="errors"),
-        pytest.param(4, "the three cases that §10 settles", id="fixtures"),
+        pytest.param(4, "the five cases that §10 settles", id="fixtures"),
         pytest.param(13, "a green run of `live.yml`", id="release"),
         # Item 12 judges an adoption by §15's items, which cite the record (ADR-0068, decision 4).
     ],
@@ -329,6 +333,60 @@ def test_the_review_checklist_judges_each_rule_by_its_record(number: int, phrase
     item = checklist_item(number)
     assert phrase in item, f"item {number} does not say {phrase!r}"
     assert RECORD in item, f"item {number} does not cite {RECORD}"
+
+
+@pytest.mark.parametrize(
+    ("point", "names"),
+    [
+        pytest.param(
+            "a", ("`classify`", "in memory", "the fourth kind"), id="a-recording-moved-in-memory"
+        ),
+        pytest.param("b", ("the fifth kind", "HTTP 401"), id="a-composed-body-in-an-unseen-form"),
+    ],
+)
+def test_section_10_gives_each_of_two_more_cases_a_kind_in_one_sentence_that_cites_its_point(
+    point: str, names: tuple[str, ...]
+) -> None:
+    # The kinds stay five, so each case takes one that stands (sdk-core#747), with the invented
+    # source's case (ADR-0068, decision 2).
+    rule = sentence(section(10), f"{BUILT}, point {point}")
+    for name in (*names, "the invented source's"):
+        assert name in rule, f"§10: {rule!r} does not name {name!r}"
+
+
+def test_the_review_checklist_judges_the_two_cases_after_the_three_by_their_kinds() -> None:
+    item = checklist_item(4)
+    settled = item[item.index("the five cases that §10 settles") :]
+    settled = settled[: settled.index(f"({RECORD})")]
+    kinds = [settled.index(f"of the {kind}") for kind in ("third", "fourth", "fifth")]
+    assert kinds == sorted(kinds), settled
+    assert "`classify` in memory" in settled[kinds[0] : kinds[1]], settled
+
+
+def test_the_record_gives_two_more_cases_a_kind_that_stands_in_its_last_amendment() -> None:
+    # A record takes two amendments at most, so a later case takes a record of its own.
+    opening, *paragraphs = amendments(RECORD, "2026-12-29")
+    assert opening.startswith(f"Amended by {QUESTIONS[-1]}: "), opening[:60]
+    held = {p[1]: p for p in paragraphs if re.match(r"\([a-z]\) ", p)}
+    assert sorted(held) == ["a", "b"], f"{RECORD}'s amendment holds two points"
+    names = {
+        "a": (
+            "`classify`",
+            "the fourth kind",
+            "`kind 3`",  # what a route answers for another request keeps it
+            "ADR-0064, decision 5",
+            "https://github.com/xippios/sdk-core/issues/740",
+        ),
+        "b": (
+            "the fifth kind",
+            "the second kind",  # a form that the snapshot documents keeps it
+            "https://github.com/xippios/sdk-core/issues/750",
+        ),
+    }
+    for point, expected in names.items():
+        for name in expected:
+            assert name in held[point], f"{RECORD}'s amendment, point {point}: no {name!r}"
+    assert paragraphs[-1].endswith("stand as written."), paragraphs[-1][-60:]
 
 
 HANDOVER_ROWS = (
@@ -512,7 +570,7 @@ def test_adr_0039_lets_route_3_go_in_one_sentence_of_adr_0068() -> None:
     assert len(decisions(DOCUMENTS)) == 7, "one decision per part of the documents"
 
 
-def test_both_questions_keep_the_record() -> None:
+def test_each_question_keeps_the_record() -> None:
     # `coordinate decision show <question>` finds a record by its decider and its amendments.
     records = json.loads(INDEX.read_text(encoding="utf-8"))["records"]
     found = next(r for r in records if r["id"] == RECORD)
@@ -2236,7 +2294,7 @@ BOUND_BY_THE_FAMILY = (
 def test_the_conventions_bind_the_sdk_repositories_and_say_that_the_host_keeps_its_own() -> None:
     text = flat(CONVENTIONS.read_text(encoding="utf-8"))
     head = text.split(" ## 1. ", 1)[0]
-    assert head.startswith("# xippios SDK family — conventions Version 1.34 · "), head[:60]
+    assert head.startswith("# xippios SDK family — conventions Version 1.35 · "), head[:60]
     scope = sentence(head, "applies to every `sdk-*` repository under github.com/xippios")
     assert "host" not in scope, f"the version line binds the host: {scope!r}"
     own = sentence(head, f"The {HOST}")
@@ -2561,23 +2619,204 @@ def test_the_tool_set_and_the_readme_word_the_refusal_for_start_as_section_8_doe
         assert "pages upstream itself" not in text, f"{path.relative_to(ROOT)} names one kind"
 
 
-def test_the_handover_names_conventions_1_34_and_core_0_5_5_s_paragraph() -> None:
-    text = flat((ROOT / "docs" / "handover.md").read_text(encoding="utf-8"))
+HANDOVER = ROOT / "docs" / "handover.md"
+
+
+def test_the_handover_names_conventions_1_35_and_the_paragraphs_of_the_last_two_patches() -> None:
+    text = flat(HANDOVER.read_text(encoding="utf-8"))
     applies = sentence(text, "the conventions that the source then applies read 1.30")
-    assert "or 1.34 once v0.5.5 stands" in applies, applies
     fragment = sentence(text, "The adoption's `breaking` fragment names the core bound")
-    assert "or 1.34 once v0.5.5 stands" in fragment, fragment
+    for named in (applies, fragment):
+        assert "1.34 once v0.5.5 stands, or 1.35 once v0.5.6 stands" in named, named
     start = text.index("Core 0.5.5, a patch,")
-    paragraph = text[start : text.index(" ### Every source", start)]
-    for name in (
-        "raises the conventions to 1.34",
-        "`start` and `limit` for a part of one answer",
-        "`include_<field>`",
-        "`text_from`",
-        PARTS,
-        "applies 1.34 and names it in its fragment",
+    after = text.index("Core 0.5.6, a patch,", start)
+    for paragraph, names in (
+        (
+            text[start:after],
+            (
+                "raises the conventions to 1.34",
+                "`start` and `limit` for a part of one answer",
+                "`include_<field>`",
+                "`text_from`",
+                PARTS,
+                "applies 1.34 and names it in its fragment",
+            ),
+        ),
+        (
+            text[after : text.index(" ### Every source", after)],
+            ("raises the conventions to 1.35", "`~=0.5.0`", "`Adopting core 0.5.6`"),
+        ),
     ):
-        assert name in paragraph, f"the handover's paragraph on 0.5.5 does not name {name!r}"
+        for name in names:
+            assert name in paragraph, f"the handover: {paragraph[:20]!r} does not name {name!r}"
+
+
+# The handover's section on core 0.5.6: conventions §15, items 8 and 9, hold an adoption against
+# its rules and its entries, and §12 against its checks that became stricter (ADR-0058,
+# decision 2). It stands inside the handover's one part (ADR-0068, decision 5).
+
+
+def adopting_0_5_6() -> tuple[str, dict[int, str], str]:
+    """The section's text before its numbered items, the items by number, and the text after."""
+    text = HANDOVER.read_text(encoding="utf-8")
+    assert len(re.findall(r"^## ", text, re.MULTILINE)) == 1, "the handover holds one part"
+    (body,) = re.findall(r"^### Adopting core 0\.5\.6\n(.*?)(?=^##|\Z)", text, re.M | re.S)
+    lead, *rest = re.split(r"^(?=\d+\. \*\*)", body, flags=re.MULTILINE)
+    last, after = rest[-1].split("\n\n", 1)
+    items = {int(item.split(".", 1)[0]): flat(item) for item in (*rest[:-1], last)}
+    return flat(lead), items, flat(after)
+
+
+ADOPTING_ITEMS = [
+    pytest.param(
+        1,
+        (
+            "`look_up(param, value, fetch)`",
+            "`check`",
+            "`names_codes`",
+            "`hints=`",  # a value that is no code to look up
+            "`meta.names`",
+            "`Nothing was sent.`",
+            "ADR-0074, decisions 1 to 4",
+            "§4",
+            "§5",
+            "§7",  # a kept list that differs between tenants
+            "§8",  # the request that the description counts
+            "`changed`",
+        ),
+        id="the-look-up",
+    ),
+    pytest.param(
+        2,
+        (
+            "`UnknownCode.from_live_list`",
+            "`sent=`",
+            "`closest=`",
+            "ADR-0074, decision 2",
+            "§5",
+            "`changed`",
+        ),
+        id="the-refusal-of-a-live-list",
+    ),
+    pytest.param(
+        3,
+        (
+            "`origin`",
+            "keyword-only",
+            "`packaged`",
+            "`upstream`",
+            "`meta.retrieved_at`",
+            "§1",
+            "§4",
+            "ADR-0074, decision 5",
+            "`added`",
+        ),
+        id="origin",
+    ),
+    pytest.param(
+        4,
+        (
+            "`ParsedKeep(lifetime=..., maxsize=...)`",
+            "`Answer`",
+            "`retrieved_at`",
+            "`None`",  # a path that the cache keeps for the life of the process
+            "`live`",
+            "ADR-0075",
+            "§6",
+            "§10",
+            "`changed`",
+        ),
+        id="the-keep",
+    ),
+    pytest.param(
+        5,
+        (
+            "`NotFoundError`",
+            "the empty list",
+            "`UnknownCode`",  # a code that a look-up refuses is no missing record
+            "`check`",  # a packaged table that none declares is a packaged list
+            "§4",
+            "§5",
+            MISSING,
+            PERIOD_ROW,
+            "none",
+        ),
+        id="a-list-under-a-missing-record",
+    ),
+    pytest.param(
+        6,
+        ("`classify`", "`kind 3`", "`kind 4`", "`kind 5`", "§10", BUILT, "none"),
+        id="two-marks-of-a-built-answer",
+    ),
+]
+
+
+@pytest.mark.parametrize(("number", "names"), ADOPTING_ITEMS)
+def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
+    number: int, names: tuple[str, ...]
+) -> None:
+    items = adopting_0_5_6()[1]
+    assert sorted(items) == [1, 2, 3, 4, 5, 6]
+    for name in names:
+        assert name in items[number], f"the handover's item {number} does not name {name!r}"
+    assert "leaves" in items[number], f"item {number} does not say who leaves it"
+    entry = items[number].rsplit("Entry: ", 1)[1]
+    assert names[-1] in entry, f"item {number}'s entry is not {names[-1]!r}: {entry!r}"
+
+
+@pytest.mark.parametrize(
+    ("items", "sections", "cited"),
+    [
+        pytest.param((1, 2, 3), (1, 4, 5), r"ADR-0074, (decision \d)", id="the-look-up"),
+        pytest.param((4,), (6, 10), r"ADR-0075, (decision \d)", id="the-keep"),
+        pytest.param((5,), (5,), rf"{MISSING}, (point [a-z])", id="a-list-under-a-missing-record"),
+        pytest.param((6,), (10,), rf"{BUILT}, (point [a-z])", id="two-marks-of-a-built-answer"),
+    ],
+)
+def test_the_items_on_core_0_5_6_cite_each_part_of_a_record_that_the_conventions_state(
+    items: tuple[int, ...], sections: tuple[int, ...], cited: str
+) -> None:
+    # §15's item 8 holds a source to the changed rules that the section lists, so an item that
+    # leaves one out frees the source from it.
+    stated = {part for number in sections for part in re.findall(cited, section(number))}
+    held = adopting_0_5_6()[1]
+    said = {
+        part
+        for number in items
+        for part in re.findall(r"\(((?:decision|point) \w)\)", held[number])
+    }
+    assert stated, f"§§{sections}: no sentence cites {cited!r}"
+    assert said == stated, f"the handover's items {items}: {sorted(stated ^ said)}"
+
+
+def test_a_list_task_s_filter_by_another_list_checks_by_the_origin_it_answers_from() -> None:
+    # ADR-0074's decision 5 has `packaged` send no request and need no key, and its decision 3
+    # keeps the synchronous `check`, so the filter's look-up belongs to `upstream` alone.
+    rule = sentence(adopting_0_5_6()[1][3], "a code of another packaged list")
+    packaged, upstream = rule.split('`origin="packaged"`')
+    assert "synchronous `check`" in packaged, rule
+    assert "no request" in upstream, rule
+    assert "`look_up`" in upstream.split('`origin="upstream"`')[0], rule
+
+
+def test_the_section_on_core_0_5_6_names_its_bound_its_rules_and_no_stricter_check() -> None:
+    lead, _, after = adopting_0_5_6()
+    for name in (
+        "`xippios-core~=0.5.6`",
+        "ADR-0039, decision 1",
+        "§15's route (1)",
+        "conventions 1.35",
+        "§1, §4, §5, §6 and §10",
+    ):
+        assert name in lead, f"the section's lead does not name {name!r}"
+    for name in (
+        "`xippios.core.testing`",
+        "ADR-0058, decision 2",
+        "`ParsedKeep`",
+        "`look_up`",
+        "`live`",
+    ):
+        assert name in after, f"what the lock's move fails: no {name!r}"
 
 
 # A parsed value kept beside the response cache: ADR-0075 states what
