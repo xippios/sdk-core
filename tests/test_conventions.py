@@ -1267,7 +1267,8 @@ def test_each_record_adr_0065_amends_takes_one_sentence_that_points_to_it(
     record: str, names: tuple[str, ...]
 ) -> None:
     # The amendment is the first paragraph of its section: ADR-0025 points to ADR-0073, which
-    # changes its decoded view in part, in a paragraph after it.
+    # changes its decoded view in part, in a paragraph after it, and ADR-0032 takes a later
+    # amendment, on the live workflow (https://github.com/xippios/sdk-core/issues/763).
     amendment = amendments(record, "2026-11-24")[0]
     assert amendment.startswith(f"Amended by {PUBLISHER_RECORD} ({PUBLISHER_QUESTION}):")
     assert amendment.endswith("."), f"{record}: the sentence ends its paragraph"
@@ -1276,7 +1277,8 @@ def test_each_record_adr_0065_amends_takes_one_sentence_that_points_to_it(
         assert name in amendment, f"{record}'s amendment does not name {name!r}"
     records = json.loads(INDEX.read_text(encoding="utf-8"))["records"]
     found = next(r for r in records if r["id"] == record)
-    assert found["amended"][-1] == {"date": "2026-11-24", "by": PUBLISHER_QUESTION}
+    dated = [entry for entry in found["amended"] if entry["date"] == "2026-11-24"]
+    assert dated[-1] == {"date": "2026-11-24", "by": PUBLISHER_QUESTION}
 
 
 def test_the_record_that_core_names_no_publisher_keeps_its_question() -> None:

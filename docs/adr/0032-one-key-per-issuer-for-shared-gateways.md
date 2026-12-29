@@ -2,7 +2,8 @@
 
 Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under
 https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0009 · Amended 2026-11-24 by
-https://github.com/xippios/sdk-core/issues/485
+https://github.com/xippios/sdk-core/issues/485 ·
+Amended 2026-12-29 by https://github.com/xippios/sdk-template/issues/378
 
 ## Context
 
@@ -99,3 +100,27 @@ with `xippios.core.data_gov`, which goes to the shared package `sdk-usda-fas` of
 behind api.data.gov, import `xippios.usda.fas`, and whose first record takes the decision as it
 stands here, while decisions 1 to 4, 6 and 7, one key variable for each issuer among them, stand
 in core as written.
+
+## Amendment 2026-12-29
+
+Amended by https://github.com/xippios/sdk-template/issues/378: the live workflow of decision 6 has
+a second job, as sdk-template renders it from its 0.5.1 on, where the decision says one job.
+
+The job `live` keeps `contents: read`. Before its tests it asks the upstream once, without a
+credential, at the package's own address and at that of each package it depends on. Where the
+upstream's gateway refused the runner, the job asks nothing more, skips its pytest step and ends
+without a failure. The second job, `restart`, runs in that case alone. It alone holds
+`actions: write`, takes the job's token and reads no secret, and it starts the workflow anew on a
+new runner, or ends red after the third refusal in a row
+(https://github.com/xippios/sdk-template/issues/369).
+
+What decision 6 protects stays. The org secret reaches only the `uv run pytest -m live` step of the
+job `live`, so checkout, setup-uv, `uv sync`, the question before the tests and the job `restart`
+never see it. No pull request starts the workflow, and a source whose secrets differ keeps the
+shape. A run whose runner was refused ran no live test, though it ends without a failure, so by the
+same question the live run that a release cites is told by the line
+`requests sent by the live run: <n>`, which the pytest step alone prints.
+
+Conventions §10 state the jobs in one sentence without a count of them, so that it also holds for
+the one job `live` of a source on an earlier tag of the template. The rest of decision 6 and the
+other decisions stand as written.
