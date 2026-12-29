@@ -415,7 +415,10 @@ its own package, who leaves it, and the entry for the change that a source's cal
    and none again for the day that core keeps it, counted from the time it was read (decision 1).
    Where that list holds the code, the task goes on with it as the caller gave it, and a data task
    takes no argument for the look-up (decision 1). A value of `hints=`, one of the other type and an
-   empty list are refused as `check` refuses them (decision 1). A code that upstream's list lacks
+   empty list are refused as `check` refuses them (decision 1), but once the call's task awaited
+   another task that `names_codes` decorates, whose requests core does not see, such a refusal says
+   `This call read no list.` in place of `Nothing was sent.` where the call read none (decision 2).
+   A code that upstream's list lacks
    too is refused with `UnknownCode`, which names the list as upstream serves it with the day it was
    read, says what the call sent, names the closest codes of that list and holds no sentence on a
    list out of date (decision 2). The task carries `names_codes`, by which `meta.names` names an
