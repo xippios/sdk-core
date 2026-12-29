@@ -2,7 +2,8 @@
 
 Status: Accepted · Date: 2026-11-21 · Decided by https://github.com/xippios/sdk-core/issues/355 ·
 Amended 2026-11-21 by https://github.com/xippios/sdk-core/issues/382 ·
-Amended 2026-12-29 by https://github.com/xippios/sdk-core/issues/747
+Amended 2026-12-29 by https://github.com/xippios/sdk-core/issues/747 ·
+Decision 4 changed in part by ADR-0076 (2026-12-29)
 
 ## Context
 
@@ -153,3 +154,9 @@ Both points keep the five kinds and their numbers, so the check that reads the m
 code. Conventions §10 states each point in one sentence that cites it, from 1.35 on, and the
 review checklist's item 4 judges by both. The rest of decision 5 and the other decisions stand as
 written.
+
+ADR-0076 (https://github.com/xippios/sdk-template/issues/378), decision 1, changes decision 4 in
+part: a run of `live.yml` whose pytest step was skipped, as on a runner that the upstream's gateway
+refused, is no live run of a release, even where it ended green, and is told by its log, which
+lacks the line `requests sent by the live run: <n>`. The rest of decision 4, the other decisions
+and both amendments stand as written.
