@@ -18,8 +18,9 @@ release PR, told by its title once core's version leads its tag, ADR-0072's host
 its own, ADR-0073's parts of one answer that a package cuts itself, a field on request and the
 text of an HTML part, ADR-0074's look-up on a miss of the packaged list and the `origin` of a
 list task, ADR-0075's keep of parsed values beside the response cache, the jobs of the live
-workflow that ADR-0032's amendment of 2026-12-29 words, and the handover's section on core 0.5.6,
-which says what each of its changes asks of a source.
+workflow that ADR-0032's amendment of 2026-12-29 words, that workflow's one request to a
+dependency's address, which ADR-0033's of the same day bounds, and the handover's section on core
+0.5.6, which says what each of its changes asks of a source.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -2368,6 +2369,58 @@ def test_adr_0060_names_the_smaller_default_page_in_one_sentence_its_last_amendm
     ]
 
 
+# §2 and ADR-0033, decision 1, point 3: a dependent sends nothing to a host that its dependency
+# sends to, and the live workflow's one request to that dependency's address is no task's (decided
+# by the maintainer in https://github.com/xippios/sdk-template/issues/370;
+# https://github.com/xippios/sdk-core/issues/777).
+
+PACE = "ADR-0033"
+ADDRESS_QUESTION = "https://github.com/xippios/sdk-template/issues/370"
+ADDRESS_ASKED = f"{PACE}, decision 1, amendment 2026-12-29"
+
+
+def test_section_2_names_the_live_workflow_s_one_request_in_the_sentence_of_its_rule() -> None:
+    rule = sentence(section(2), f"{ADDRESS_ASKED})")
+    kept, request = rule.split("the one request")
+    for name in ("sends nothing", "dependency's tasks alone"):
+        assert name in kept, f"§2, what stays: {kept!r} does not name {name!r}"
+    for name in (
+        "live workflow (§10)",
+        "in a run",
+        "before its tests",
+        "without a credential",
+        "no task",
+        "no client",
+        "ADR-0021, §12",
+    ):
+        assert name in request, f"§2, the workflow's request: {request!r} does not name {name!r}"
+    # No other sentence of §2 speaks of the workflow, so none lets a further request pass.
+    named = [s for s in re.split(r"(?<=\.) ", section(2)) if "live workflow" in s]
+    assert named == [rule]
+
+
+def test_adr_0033_bounds_the_live_workflow_s_request_in_its_one_amendment() -> None:
+    opening, asked, kept, closing = amendments(PACE, "2026-12-29")
+    assert opening.startswith(f"Amended by {ADDRESS_QUESTION}: "), opening[:60]
+    for name in (
+        "`live`",
+        "at most one GET",
+        "in a run",
+        "without a credential",
+        "no redirect",
+        "not tried again",
+        "`restart`",  # its new run asks anew
+        "ADR-0032, amendment 2026-12-29",
+        LIVE_QUESTION,
+    ):
+        assert name in asked, f"{PACE}'s amendment, the request: no {name!r}"
+    for name in ("tasks alone", "own client sends nothing", "limiter alone", "no other request"):
+        assert name in kept, f"{PACE}'s amendment, what stays: no {name!r}"
+    assert closing.endswith("stand as written."), closing[-60:]
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert records[PACE]["amended"] == [{"date": "2026-12-29", "by": ADDRESS_QUESTION}]
+
+
 # §3 and §14: the rule on own lists names the fixed table of a report's layout, its one exception,
 # which §3's sentence on a shaped record allows (the conventions check's finding,
 # https://github.com/xippios/sdk-core/pull/650#issuecomment-7347582901).
@@ -2905,6 +2958,22 @@ ADOPTING_ITEMS = [
         ),
         id="the-live-run-of-a-release",
     ),
+    pytest.param(
+        9,
+        (
+            "`live`",
+            "no task",
+            "no client",
+            "without a credential",
+            "sdk-template 0.5.1",
+            "Hand-apply notes",  # what that release asks by hand, which the item only points to
+            "depends on no other source",
+            "§2",
+            ADDRESS_ASKED,
+            "none",
+        ),
+        id="the-live-workflow-s-question-to-a-dependency-s-host",
+    ),
 ]
 
 
@@ -2913,7 +2982,7 @@ def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
     number: int, names: tuple[str, ...]
 ) -> None:
     items = adopting_0_5_6()[1]
-    assert sorted(items) == [1, 2, 3, 4, 5, 6, 7, 8]
+    assert sorted(items) == [1, 2, 3, 4, 5, 6, 7, 8, 9]
     for name in names:
         assert name in items[number], f"the handover's item {number} does not name {name!r}"
     assert "leaves" in items[number], f"item {number} does not say who leaves it"
@@ -2964,7 +3033,7 @@ def test_the_section_on_core_0_5_6_names_its_bound_its_rules_and_no_stricter_che
         "ADR-0039, decision 1",
         "§15's route (1)",
         "conventions 1.35",
-        "§1, §4, §5, §6, §10 and §12",
+        "§1, §2, §4, §5, §6, §10 and §12",
     ):
         assert name in lead, f"the section's lead does not name {name!r}"
     for name in (
