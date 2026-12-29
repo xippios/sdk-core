@@ -410,64 +410,91 @@ own package, who leaves it, and the entry for the change that a source's callers
    (https://github.com/xippios/sdk-core/issues/686; ADR-0074, decisions 1 to 4; §4, §5). Where
    upstream serves a packaged list, a task awaits `look_up(param, value, fetch)` of the list's
    declaration in place of `check`: `fetch` is the list's own wrapper, and `hints=`, `otherwise=`,
-   `closest=` and `reason=` stay as `check` takes them. The task carries `names_codes`, by which its
-   answer names an admitted code and its refusal says what the call sent. It makes its synchronous
-   checks first, awaits its look-ups one after the other, and only then sends its own requests, and
-   its description counts one more request for each list (§8). A task that awaits other decorated
-   tasks looks its codes up itself first, so that its refusal still says truly that nothing else was
-   sent. The kept list is one for the whole process, so a source with several tenants looks no code
-   up in a list that differs between them (§7). A source that has no list of upstream's to read
-   keeps `check` and leaves this item. The source's tests follow: one that pins the refusal of a
-   newer code changes its words, since the refusal names the list as upstream serves it with the day
-   it was read and holds no sentence on a list out of date, and one that passes a code outside the
-   packaged list mounts the list's recording, since such a code costs a request. Entry: under
-   `changed`, the tasks that admit a newer code, their refusal's words and the one request more.
+   `closest=` and `reason=` stay as `check` takes them. A code that the packaged list holds sends
+   nothing, and one that it lacks, a mistyped one among them, sends one request for upstream's list
+   and none again for the day that core keeps it, counted from the time it was read (decision 1).
+   Where that list holds the code, the task goes on with it as the caller gave it, and a data task
+   takes no argument for the look-up (decision 1). A value of `hints=`, one of the other type and an
+   empty list are refused as `check` refuses them (decision 1). A code that upstream's list lacks
+   too is refused with `UnknownCode`, which names the list as upstream serves it with the day it was
+   read, says what the call sent, names the closest codes of that list and holds no sentence on a
+   list out of date (decision 2). The task carries `names_codes`, by which `meta.names` names an
+   admitted code of the request and of the records, so that no answer is withheld for it and no note
+   says that it has no name, while a list kept from an earlier call names no code by itself
+   (decision 4). The task makes its synchronous checks first, awaits its look-ups one after the
+   other, and only then sends its own requests, and no refusal of the call says `Nothing was sent.`
+   once a look-up sent its request (decision 2). Its description counts one more request for each
+   list (§8). A task that awaits other decorated tasks looks its codes up itself first, so that its
+   refusal still says truly that nothing else was sent. The kept list is one for the whole process,
+   so a source with several tenants looks no code up in a list that differs between them (§7). A
+   source that has no list of upstream's to read keeps `check` and leaves this item (decision 3).
+   The source's tests follow: one that pins the refusal of a newer code changes its words to those
+   above, and one that passes a code outside the packaged list mounts the list's recording, since
+   such a code costs a request. Entry: under `changed`, the tasks that admit a newer code, their
+   refusal's words and the one request more.
 2. **The refusal of a code that a live list lacks** (https://github.com/xippios/sdk-core/issues/684;
    ADR-0074, decision 2; §5). A source that checks a code against a list that it does not package
-   and reads from upstream itself raises `UnknownCode.from_live_list`, which names the list and the
-   day it was read and says in the source's words, `sent=`, what the call sent. `look_up` raises it
-   by itself, so a source that checks its codes against packaged lists alone leaves this item.
-   Entry: under `changed`, the refusal's words.
+   and reads from upstream itself raises `UnknownCode.from_live_list`, which names the list as
+   upstream serves it with the day it was read, says in the source's words, `sent=`, what the call
+   sent, names the closest codes that the source hands it, `closest=`, and holds no sentence on a
+   list out of date (decision 2). `look_up` raises it by itself, so a source that checks its codes
+   against packaged lists alone leaves this item. Entry: under `changed`, the refusal's words.
 3. **`origin` on a list task** (https://github.com/xippios/sdk-core/issues/745; ADR-0074,
-   decision 5; §1, §4). A list task over a packaged list may take the keyword `origin`, the one
-   way in which it reads upstream's list on request: `packaged`, the default, answers as before,
-   and `upstream` reads the list through its wrapper, keeps it a day and sets `meta.retrieved_at`
-   to the time it was read. Core hands out no list that a look-up kept, so the source keeps this
-   one itself, in the response cache with a day as the lifetime of the list's path or in a
-   `ParsedKeep` (item 4). A list task that filters by a code of another packaged list checks it with
-   the synchronous `check` under `origin="packaged"`, which sends no request and needs no key, and
-   with `look_up` under `origin="upstream"` (ADR-0074, decisions 3 and 5). No task has to offer
-   `origin`, so a source leaves this item as long as no caller needs it. Entry: under `added`, the
-   argument and the tasks that take it.
+   decision 5; §1, §4). A list task over a packaged list may take `origin`, the eighth word for an
+   argument that upstream does not take and the one way in which such a task reads upstream's list
+   on request (decision 5). It is keyword-only and has two named values: `packaged`, the default,
+   answers from the packaged list as before, with no request and no key, and `upstream` reads the
+   list through its wrapper, keeps it a day and sets `meta.retrieved_at` to the time it was read
+   (decision 5). Core hands out no list that a look-up kept, so the source keeps this one itself, in
+   the response cache with a day as the lifetime of the list's path or in a `ParsedKeep` (item 4). A
+   list task that filters by a code of another packaged list checks it with the synchronous `check`
+   under `origin="packaged"`, which sends no request and needs no key, and with `look_up` under
+   `origin="upstream"` (ADR-0074, decisions 3 and 5). No task has to offer `origin`, so a source
+   leaves this item as long as no caller needs it (decision 5). Entry: under `added`, the argument
+   and the tasks that take it.
 4. **A parsed value stays in a `ParsedKeep`** (https://github.com/xippios/sdk-core/issues/685;
    ADR-0075; §6, §10). A source that keeps a value parsed from upstream's answer or file between
    calls keeps it in a `ParsedKeep(lifetime=..., maxsize=...)`, as the `Answer` that its wrapper
-   returns, and in no holder of its own. It states the key, which holds all that the value depends
-   on, the lifetime in seconds, counted from the answer's `retrieved_at`, and the count of values.
-   The lifetime is no shorter than the one that the response cache gives the same path, and a path
-   that the cache keeps for the life of the process, `None`, gets a number of seconds there first.
-   A hit hands out the kept value itself, so a task that changes it copies it first. The testing
-   plugin clears every keep around each test not marked `live`, so a fixture that cleared the
-   source's own holder leaves with the holder. A source that keeps no parsed value leaves this
-   item. Entry: under `changed`, the tasks whose second call answers from a kept value, with its
-   lifetime, and none where the source's own holder kept it as long.
+   returns, and in no holder of its own (decision 1). It names the key by all that the value depends
+   on and asks the keep before its request, so that a hit sends nothing and parses nothing
+   (decision 2). It states both bounds, which have no default: the lifetime in seconds, counted from
+   the answer's `retrieved_at`, and the count of values, beyond which the one kept first leaves
+   first (decision 3). The lifetime is no shorter than the one that the response cache gives the
+   same path, and a path that the cache keeps for the life of the process, `None`, gets a number of
+   seconds there first (decision 3). A hit hands out the kept value itself, with the `retrieved_at`
+   that it was kept with, so a task that changes the value copies it first (decision 4). The testing
+   plugin clears every keep before and after each test not marked `live` (decision 5), so a fixture
+   that cleared the source's own holder leaves with the holder. A source that keeps no parsed value
+   leaves this item. Entry: under `changed`, the tasks whose second call answers from a kept value,
+   with its lifetime, and none where the source's own holder kept it as long.
 5. **A list under a record that upstream lacks** (https://github.com/xippios/sdk-core/issues/637,
    https://github.com/xippios/sdk-core/issues/628; ADR-0061, decision 6, amendment 2026-12-28; §5).
-   A list task whose argument names the one record that its list is under, one that no packaged
-   list holds, raises `NotFoundError` where upstream says that it holds no such record, and answers
-   the empty list with a note where upstream answers for it with an empty list alone. For a period
-   outside what upstream holds it answers the empty list with a note that names upstream's answer.
-   No source's answer changes by it, as the record says, so a source leaves its list tasks as they
-   are and holds each new one to these sentences. Entry: none, since its callers see no change.
+   A list task whose argument names the one record that its list is under, one that no packaged list
+   holds, raises `NotFoundError` where upstream says that it holds no such record, by a 404 or a
+   refusal that names it, whatever the refusal's HTTP status, and answers the empty list with a note
+   where upstream answers for it with an empty list alone, while a filter or a lookup of several
+   names is no such argument (point a). It also raises `NotFoundError` where the call reads
+   upstream's own list of such records and that list lacks the record, though no task has to read it
+   for this answer, and a code that a look-up refuses stays `UnknownCode` (point b). For a record
+   that a packaged list holds, it raises `NotFoundError` where upstream says that it holds none, and
+   answers the empty list, which owes no note, where upstream answers with an empty list alone
+   (point c). A packaged table that no `check` declares is a packaged list for that answer and for
+   §5's rule on a code that the packaged list holds and upstream's live answer lacks (point c). For
+   a period outside what upstream holds, a list task answers the empty list with a note that names
+   upstream's answer, while a period that upstream has not released stays §4's case (point d). No
+   source's answer changes by these rules, as the record says, so a source leaves its list tasks as
+   they are and holds each new one to them. Entry: none, since its callers see no change.
 6. **Two marks of a built answer** (https://github.com/xippios/sdk-core/issues/740,
-   https://github.com/xippios/sdk-core/issues/750; ADR-0043, decision 5, amendment 2026-12-29;
-   §10). A recorded answer that a test hands to `classify` in memory under another address, for a
-   state upstream was not seen in there, is marked `kind 4`, and its mark says that upstream was
-   not seen to answer so there. A body composed in a shape upstream sends, in a form that it
+   https://github.com/xippios/sdk-core/issues/750; ADR-0043, decision 5, amendment 2026-12-29; §10).
+   A recorded answer that a test hands to `classify` in memory under another address, for a state
+   upstream was not seen in there, is marked `kind 4`, and its mark says that upstream was not seen
+   to answer so there (point a). A body composed in a shape upstream sends, in a form that it
    neither documents nor was seen to send, is marked `kind 5` where the test shows that the code
-   under test leaves it. A source changes the mark of a test of either case that names another
-   kind and leaves every other mark: the check that reads the marks keeps its code and takes any
-   kind, so the review alone finds such a mark. Entry: none, since its callers see no change.
+   under test leaves it (point b). A source changes the mark of a test of either case that names
+   another kind, `kind 3` to `kind 4` for a recorded answer under another address, as the change's
+   Hand-apply note has it, and leaves every other mark. The check that reads the marks keeps its
+   code and takes any kind, so the review alone finds such a mark. Entry: none, since its callers
+   see no change.
 
 The lock's move to 0.5.6 fails no test of a source, since the release makes no check of
 `xippios.core.testing` stricter (§12; ADR-0058, decision 2). The family check, the recorder, the

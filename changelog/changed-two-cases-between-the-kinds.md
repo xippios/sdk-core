@@ -6,3 +6,7 @@
   and the handover's section `Adopting core 0.5.6` says what each change of the release asks of a
   source. (ADR-0043, §10, https://github.com/xippios/sdk-core/issues/740,
   https://github.com/xippios/sdk-core/issues/750, https://github.com/xippios/sdk-core/issues/747)
+  - Hand-apply: `tests/test_api.py` (sdk-usda-esmis) — the mark of a recorded answer that a test
+    hands to `classify` in memory under another address, for a state upstream was not seen in
+    there, reads `kind 4` in place of `kind 3` and says that upstream was not seen to answer so
+    there — the third kind stands for a state that upstream answers alike at the other address.
