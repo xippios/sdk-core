@@ -499,6 +499,9 @@ def test_the_record_of_a_release_s_live_run_changes_one_decision_in_part() -> No
     refused = sentence(context, "without a failure")
     for name in ("first", "second", "third", "`restart`"):
         assert name in refused, f"{LIVE_RUN}'s context, a refused run: no {name!r}"
+    # What a source edits by hand is the template's to say, and its wording may still change.
+    (source,) = (c for c in consequences(LIVE_RUN) if "`/release-prep`" in c)
+    assert "Hand-apply notes" in source, f"{LIVE_RUN}'s consequence for a source: {source!r}"
     # ADR-0043 holds two amendments, so it names the record in its status and points to it.
     status = f"Decision 4 changed in part by {LIVE_RUN} ({records[LIVE_RUN]['date']})"
     assert records[RECORD]["other"] == [status]
@@ -2894,6 +2897,7 @@ ADOPTING_ITEMS = [
             LIVE_RUN_LINE,
             "`/release-prep`",
             "sdk-template 0.5.1",
+            "Hand-apply notes",  # what that release asks by hand, which the item only points to
             "§12",
             LIVE_RUN,
             "none",
