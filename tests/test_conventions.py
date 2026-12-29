@@ -45,6 +45,7 @@ RECORD = "ADR-0043"
 QUESTIONS = (
     "https://github.com/xippios/sdk-core/issues/355",  # the versions of an entry, no rewording
     "https://github.com/xippios/sdk-core/issues/382",  # the live run on the release's base
+    "https://github.com/xippios/sdk-core/issues/747",  # two more cases between §10's kinds
 )
 
 
@@ -512,7 +513,7 @@ def test_adr_0039_lets_route_3_go_in_one_sentence_of_adr_0068() -> None:
     assert len(decisions(DOCUMENTS)) == 7, "one decision per part of the documents"
 
 
-def test_both_questions_keep_the_record() -> None:
+def test_each_question_keeps_the_record() -> None:
     # `coordinate decision show <question>` finds a record by its decider and its amendments.
     records = json.loads(INDEX.read_text(encoding="utf-8"))["records"]
     found = next(r for r in records if r["id"] == RECORD)
