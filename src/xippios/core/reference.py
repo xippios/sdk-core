@@ -319,11 +319,15 @@ class _Call:
         nothing: from then on the text says which lists were read, and no more.
 
         ``looked_up`` is the list that the refusal names as upstream serves it, if it does, so
-        that a call that read this one alone says ``The list was read``.
+        that a call that read this one alone says ``The list was read``, and one that read none
+        that the list was kept, since the refusal names the day of the read that brought it.
         """
         alone = self.tasks < 2
+        if not self.read and alone:
+            return _UNSENT
         if not self.read:
-            return _UNSENT if alone else "No list was read."
+            kept = "The list was kept from an earlier call, and this call read no list."
+            return kept if looked_up else "This call read no list."
         if self.read == [looked_up]:
             lists = "The list was"
         else:
@@ -610,9 +614,11 @@ class PackagedCodes:
 
         Raises:
             UnknownCode: Upstream's list lacks the code too: the refusal names that list and
-                the day it was read, says what the call sent, ``Nothing was sent.`` for a list
-                kept from an earlier call, and names the closest codes of that list, or
-                ``otherwise``, the reason and the source. Or the value is one of ``hints``.
+                the day it was read, says what the call sent, and names the closest codes of
+                that list, or ``otherwise``, the reason and the source. Where the list was kept
+                from an earlier call and this call read none, it says ``Nothing was sent.``, or,
+                once the task awaited another decorated task, that the list was kept. Or the
+                value is one of ``hints``.
             InvalidRequestError: As ``check`` raises it.
             ValidationError: The records that ``fetch`` returned do not fit the declaration,
                 as ``PackagedList.codes`` refuses them; the text names the operation and the

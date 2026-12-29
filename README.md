@@ -975,12 +975,13 @@ one of `check` among them, says so, `Upstream's regions list was read and nothin
 and `Nothing was sent.` stands only where the call read none. Core does not see the requests of
 another decorated task that the task awaited: from then on a refusal after a list was read says
 that alone, `Upstream's regions list was read.`, and one of `look_up` in a call that read none says
-`No list was read.`, so a task that awaits others looks its codes up itself first. A look-up
-awaited outside a decorated task knows of its own request alone, and no answer names its code. A
-task awaits its look-ups one after the other, since two awaited at once each read the list. The
-wrapper gives records, models or mappings under upstream's field names, a list of values as records
-of one field, as the reference refresh takes them; records that do not fit the declaration raise
-`ValidationError`. A source whose `params.py` cannot import its `api` takes the wrapper as an
+`This call read no list.`, or `The list was kept from an earlier call, and this call read no list.`
+where a kept list lacks the code. So a task that awaits others looks its codes up itself first. A
+look-up awaited outside a decorated task knows of its own request alone, and no answer names its
+code. A task awaits its look-ups one after the other, since two awaited at once each read the list.
+The wrapper gives records, models or mappings under upstream's field names, a list of values as
+records of one field, as the reference refresh takes them; records that do not fit the declaration
+raise `ValidationError`. A source whose `params.py` cannot import its `api` takes the wrapper as an
 argument there, and the task hands it over:
 
 ```python
