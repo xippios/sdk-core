@@ -117,8 +117,9 @@ new runner, or ends red after the third refusal in a row
 What decision 6 protects stays. The org secret reaches only the `uv run pytest -m live` step of the
 job `live`, so checkout, setup-uv, `uv sync`, the question before the tests and the job `restart`
 never see it. No pull request starts the workflow, and a source whose secrets differ keeps the
-shape. A run whose runner was refused ran no live test, though it ends without a failure, so by the
-same question the live run that a release cites is told by the line
+shape. A run whose runner was refused ran no live test. At the first and the second refusal in a row
+such a run ends without a failure, and at the third it ends red in `restart`, so by the same
+question the live run that a release cites is told by the line
 `requests sent by the live run: <n>`, which the pytest step alone prints.
 
 Conventions §10 state the jobs in one sentence without a count of them, so that it also holds for
