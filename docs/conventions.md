@@ -1,6 +1,6 @@
 # xippios SDK family — conventions
 
-Version 1.34 · 2026-12-19 · applies to every `sdk-*` repository under
+Version 1.35 · 2026-12-29 · applies to every `sdk-*` repository under
 github.com/xippios. The host `xippios-mcp` is no public package of the family and keeps its own
 rules, records and release procedure (ADR-0072, decisions 1 and 2).
 Changes to this file require an ADR in `docs/adr/` and a PR against `sdk-core`. A
@@ -1249,7 +1249,7 @@ standalone from the package. A task named in `BULK_TASKS` gets no route:
   documented body; a documented shape never seen keeps its test where the recorded answer
   takes another shape (a documented `warning`, beside a recorded `error` array).
 
-  Three cases fall between the kinds (ADR-0028, decision 8; ADR-0043). A recorded answer
+  Five cases fall between the kinds (ADR-0028, decision 8; ADR-0043). A recorded answer
   changed in its status, its content type and its body at once is a new answer composed in a
   recorded shape, the second kind, which stands only where the snapshot documents it, and not
   a recording changed in memory, the fourth (the invented source's status errors, composed in
@@ -1267,6 +1267,14 @@ standalone from the package. A task named in `BULK_TASKS` gets no route:
   test says where its body comes from, it names the condition under which upstream answers
   alike at those parameters, or says that the test asserts only what was sent (the invented
   source's replays of `get_series` at other years; ADR-0043).
+  A recorded answer handed to `classify` in memory under another address, for a state upstream
+  was not seen in there, is the fourth kind, and its mark says that upstream was not seen to
+  answer so there (the invented source's recorded 403 given a file's address, to show that its
+  `classify` reads no path; ADR-0043, decision 5, amendment 2026-12-29, point a).
+  A body composed in a shape upstream sends, in a form that it neither documents nor was seen to
+  send, is the fifth kind where the test shows that the code under test leaves it (the invented
+  source's error body with a code that names no key at HTTP 401, which its `classify` leaves to
+  core; ADR-0043, decision 5, amendment 2026-12-29, point b).
 
   A test marks a body of these kinds where it builds it by naming `§10` and the body's kind,
   `kind 1` to `kind 5` in the order above, in one docstring or one block of comments, usually
