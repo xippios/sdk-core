@@ -149,8 +149,11 @@ runs itself where its canonical host refuses automated requests, never to a mirr
 anyone else runs (ADR-0033, decision 1;
 https://github.com/xippios/sdk-core/issues/239).
 A source that depends on another sends nothing to a host that its dependency sends to,
-and reaches that host through the dependency's tasks alone (ADR-0021, §12). §6 gives
-each case its client and its pace.
+and reaches that host through the dependency's tasks alone, while the one request in a run
+that the live workflow (§10) sends to the dependency's address, before its tests and
+without a credential, to see whether the upstream's gateway refuses the runner, is the
+workflow's, sent by no task and no client (ADR-0021, §12; ADR-0033, decision 1, amendment
+2026-12-29). §6 gives each case its client and its pace.
 
 A file-distributed source, whose upstream publishes files rather than answering with
 records, keeps the three layers (ADR-0020). Its layer 1 has two parts: `api/` wraps the

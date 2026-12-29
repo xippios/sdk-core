@@ -1,7 +1,8 @@
 # ADR-0033: Rate-limit policy — a fast pace, quotas spent, the 429 interpreted
 
 Status: Accepted · Date: 2026-11-18 · Decided by the record it supersedes, restated under
-https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0010
+https://github.com/xippios/coordinate-core/issues/757 · Supersedes ADR-0010 ·
+Amended 2026-12-29 by https://github.com/xippios/sdk-template/issues/370
 
 ## Context
 
@@ -93,3 +94,28 @@ Decided 2026-10-23 for every package.
 
 Conventions §2, §4, §5 and §6, the README and the docstrings of `ClientConfig`,
 `xippios.core.client.quota` and `xippios.core.data_gov` state its decisions from 1.28 on.
+
+## Amendment 2026-12-29
+
+Amended by https://github.com/xippios/sdk-template/issues/370: beside point 3 of decision 1 stands
+the one request by which the live workflow, as sdk-template renders it from its 0.5.1 on, asks a
+dependency's address before its tests whether the upstream's gateway refuses the runner.
+
+A dependent's live tests reach the dependency's host through the dependency's tasks, so they fail
+where the gateway refuses the runner there. The job `live` therefore asks the package's own address
+and that of each source it depends on, on the runner that then runs the tests (ADR-0032, amendment
+2026-12-29; https://github.com/xippios/sdk-template/issues/378). The request is the workflow's, and
+no task and no client sends it. Its bound is at most one GET to each address in a run, without a
+credential, which follows no redirect and is not tried again, and of whose answer the job reads the
+status and the content type alone. The run that the job `restart` starts on a new runner is a run of
+its own and asks anew.
+
+What point 3 protects stays. A task of the dependent reaches that host through the dependency's
+tasks alone, the dependent's own client sends nothing there, and the dependency's limiter alone
+paces what the tasks send. The request goes out before the first live test, so it runs beside none
+of theirs. The amendment lets no other request pass: a script's, a test's or a second one of the
+workflow to that host is judged by point 3 as it reads.
+
+Conventions §2 name the request with its bound in the sentence that states point 3, and §6, which
+speaks of a dependent's own client, stays as it is. The rest of decision 1 and the other decisions
+stand as written.
