@@ -495,6 +495,17 @@ own package, who leaves it, and the entry for the change that a source's callers
    Hand-apply note has it, and leaves every other mark. The check that reads the marks keeps its
    code and takes any kind, so the review alone finds such a mark. Entry: none, since its callers
    see no change.
+7. **The jobs of the live workflow** (https://github.com/xippios/sdk-core/issues/763; ADR-0032,
+   decision 6, amendment 2026-12-29; §10). The `live.yml` that sdk-template 0.5.1 renders holds the
+   live tests in the job `live`, with `contents: read`, and a second job, `restart`, which alone
+   holds `actions: write` and reads no secret. `live` asks the upstream once before its tests and
+   skips them where the upstream's gateway refused the runner, and `restart` then starts the
+   workflow anew, or ends red after the third refusal in a row. A source takes the file by its
+   update to sdk-template 0.5.1 and changes nothing in it by hand, while what its `README.md` says
+   of the workflow follows the Hand-apply note of that release of the template. A source whose
+   secrets differ keeps both jobs and hands its secrets to the pytest step of `live` alone. A source
+   on an earlier tag of the template leaves this item until that update, since §10 count no jobs and
+   its one job `live` meets them. Entry: none, since its callers see no change.
 
 The lock's move to 0.5.6 fails no test of a source, since the release makes no check of
 `xippios.core.testing` stricter (§12; ADR-0058, decision 2). The family check, the recorder, the

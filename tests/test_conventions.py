@@ -16,8 +16,9 @@ history and the adoption's items once, ADR-0069's failed release run in §12, AD
 release PR, told by its title once core's version leads its tag, ADR-0072's host, which keeps
 its own, ADR-0073's parts of one answer that a package cuts itself, a field on request and the
 text of an HTML part, ADR-0074's look-up on a miss of the packaged list and the `origin` of a
-list task, ADR-0075's keep of parsed values beside the response cache, and the handover's
-section on core 0.5.6, which says what each of its changes asks of a source.
+list task, ADR-0075's keep of parsed values beside the response cache, the jobs of the live
+workflow that ADR-0032's amendment of 2026-12-29 words, and the handover's section on core 0.5.6,
+which says what each of its changes asks of a source.
 
 The organization's release check quotes the conventions from sdk-core's `main`, and a finding
 blocks only where it quotes the sentence that a change breaks
@@ -177,6 +178,73 @@ def test_each_rule_is_one_sentence_that_cites_its_record(
     rule = sentence(section(number), phrase)
     for name in (RECORD, *names):
         assert name in rule, f"§{number}: {rule!r} does not name {name!r}"
+
+
+# §10 and ADR-0032, decision 6: the live workflow as sdk-template renders it, the tests in the job
+# `live` and the start of a new run in the job `restart` (decided by the maintainer in
+# https://github.com/xippios/sdk-template/issues/378; https://github.com/xippios/sdk-core/issues/763).
+
+LIVE_RECORD = "ADR-0032"
+LIVE_QUESTION = "https://github.com/xippios/sdk-template/issues/378"
+LIVE_JOBS = f"{LIVE_RECORD}, decision 6, amendment 2026-12-29"
+
+
+def test_section_10_gives_each_job_of_the_live_workflow_its_right_in_one_sentence() -> None:
+    rule = sentence(section(10), f"({LIVE_JOBS})")
+    for name in (
+        "`.github/workflows/live.yml`",
+        "secrets differ",
+        "`workflow_dispatch`",
+        "never on a pull request",
+    ):
+        assert name in rule, f"§10: {rule!r} does not name {name!r}"
+    tests, start = rule.split("`actions: write`")
+    for name in ("`live`", "`contents: read`"):
+        assert name in tests, f"§10, the job of the tests: {tests!r} does not name {name!r}"
+    for name in ("`restart`", "no secret"):
+        assert name in start, f"§10, the job of the new run: {start!r} does not name {name!r}"
+    # A source on a tag of the template before 0.5.1 has the job `live` alone, so a count of the
+    # jobs would call either its workflow or the newer one a breach.
+    assert not re.search(r"\b(one|two) jobs?\b", rule), f"§10 counts the jobs: {rule!r}"
+
+
+def test_section_10_hands_the_key_to_the_pytest_step_of_the_job_live_alone() -> None:
+    rule = sentence(section(10), "`uv run pytest -m live`")
+    for name in ("The key", "only", "`live`", "`uv sync`"):
+        assert name in rule, f"§10: {rule!r} does not name {name!r}"
+
+
+def test_adr_0032_gives_the_live_workflow_its_second_job_in_its_last_amendment() -> None:
+    # A record takes two amendments at most, so a later change takes a record of its own.
+    opening, jobs, kept, closing = amendments(LIVE_RECORD, "2026-12-29")
+    assert opening.startswith(f"Amended by {LIVE_QUESTION}: "), opening[:60]
+    for name in (
+        "`live`",
+        "`contents: read`",
+        "`restart`",
+        "`actions: write`",
+        "no secret",
+        "https://github.com/xippios/sdk-template/issues/369",
+    ):
+        assert name in jobs, f"{LIVE_RECORD}'s amendment, the jobs: no {name!r}"
+    for name in (
+        "`uv run pytest -m live`",
+        "No pull request",
+        "secrets differ",
+        "`requests sent by the live run: <n>`",  # which no refused run prints, green or red
+    ):
+        assert name in kept, f"{LIVE_RECORD}'s amendment, what stays: no {name!r}"
+    # A refused run is green at the first and the second refusal alone: at the third in a row its
+    # job `restart` fails (the review of https://github.com/xippios/sdk-core/pull/770).
+    refused = sentence(kept, "without a failure")
+    for name in ("first", "second", "third", "`restart`"):
+        assert name in refused, f"{LIVE_RECORD}'s amendment, a refused run: no {name!r}"
+    assert closing.endswith("stand as written."), closing[-60:]
+    records = {r["id"]: r for r in json.loads(INDEX.read_text(encoding="utf-8"))["records"]}
+    assert [entry["by"] for entry in records[LIVE_RECORD]["amended"]] == [
+        PUBLISHER_QUESTION,
+        LIVE_QUESTION,
+    ]
 
 
 LIVE_LISTS_RULES = [
@@ -1267,7 +1335,8 @@ def test_each_record_adr_0065_amends_takes_one_sentence_that_points_to_it(
     record: str, names: tuple[str, ...]
 ) -> None:
     # The amendment is the first paragraph of its section: ADR-0025 points to ADR-0073, which
-    # changes its decoded view in part, in a paragraph after it.
+    # changes its decoded view in part, in a paragraph after it, and ADR-0032 takes a later
+    # amendment, on the live workflow (https://github.com/xippios/sdk-core/issues/763).
     amendment = amendments(record, "2026-11-24")[0]
     assert amendment.startswith(f"Amended by {PUBLISHER_RECORD} ({PUBLISHER_QUESTION}):")
     assert amendment.endswith("."), f"{record}: the sentence ends its paragraph"
@@ -1276,7 +1345,8 @@ def test_each_record_adr_0065_amends_takes_one_sentence_that_points_to_it(
         assert name in amendment, f"{record}'s amendment does not name {name!r}"
     records = json.loads(INDEX.read_text(encoding="utf-8"))["records"]
     found = next(r for r in records if r["id"] == record)
-    assert found["amended"][-1] == {"date": "2026-11-24", "by": PUBLISHER_QUESTION}
+    dated = [entry for entry in found["amended"] if entry["date"] == "2026-11-24"]
+    assert dated[-1] == {"date": "2026-11-24", "by": PUBLISHER_QUESTION}
 
 
 def test_the_record_that_core_names_no_publisher_keeps_its_question() -> None:
@@ -2748,6 +2818,22 @@ ADOPTING_ITEMS = [
         ("`classify`", "`kind 3`", "`kind 4`", "`kind 5`", "§10", BUILT, "none"),
         id="two-marks-of-a-built-answer",
     ),
+    pytest.param(
+        7,
+        (
+            "`live.yml`",
+            "sdk-template 0.5.1",
+            "`live`",
+            "`restart`",
+            "`actions: write`",
+            "secrets differ",
+            "`README.md`",  # the one text of a source that the template's update never writes
+            "§10",
+            LIVE_JOBS,
+            "none",
+        ),
+        id="the-jobs-of-the-live-workflow",
+    ),
 ]
 
 
@@ -2756,7 +2842,7 @@ def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
     number: int, names: tuple[str, ...]
 ) -> None:
     items = adopting_0_5_6()[1]
-    assert sorted(items) == [1, 2, 3, 4, 5, 6]
+    assert sorted(items) == [1, 2, 3, 4, 5, 6, 7]
     for name in names:
         assert name in items[number], f"the handover's item {number} does not name {name!r}"
     assert "leaves" in items[number], f"item {number} does not say who leaves it"
