@@ -42,6 +42,7 @@ src/xippios/core/
     cache.py            MemoryCache, a lifetime per path prefix and a bound on its bytes
     config.py           ClientConfig, RetryPolicy, RateLimit
     download.py         Downloaded, check_dest and the streaming of a file to disk
+    keep.py             ParsedKeep, parsed values under a source's keys with a lifetime and a count
     quota.py            QuotaPolicy, the quota headers observed and no request into a spent quota
     ratelimit.py        TokenBucket, the rate limiter of any thread or event loop
     retry.py            the retry loop: backoff, Retry-After, a write sent once
