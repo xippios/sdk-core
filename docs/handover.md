@@ -402,7 +402,7 @@ gives where patch Z shipped what the source adopts, still one minor (ADR-0039, d
 source already on 0.5.0 raises its bound by §15's route (1) with its `uv.lock`, and one that calls
 one of them in its adoption of 0.5.0 names `~=0.5.6` in item 1 and in item 17's fragment.
 
-The conventions' rules changed since 1.34 stand in §1, §4, §5, §6, §10 and §12, and each item
+The conventions' rules changed since 1.34 stand in §1, §2, §4, §5, §6, §10 and §12, and each item
 below names its sections and the record that its sentences cite. An item says what a source does in
 its own package, who leaves it, and the entry for the change that a source's callers see.
 
@@ -520,6 +520,18 @@ its own package, who leaves it, and the entry for the change that a source's cal
    notes of that release of the template. A source on an earlier tag of the template leaves this item
    until that update, since its workflow skips no pytest step. Entry: none, since its callers see no
    change.
+9. **The live workflow's question to a dependency's host**
+   (https://github.com/xippios/sdk-core/issues/777; ADR-0033, decision 1, amendment 2026-12-29; §2).
+   The job `live` of item 7 asks the address of each source that the package depends on, as it asks
+   the package's own, with one request in a run, before its tests and without a credential. §2 names
+   that request as the workflow's, sent by no task and no client, and the rest of its sentence
+   stands: the source sends nothing to a host that its dependency sends to, and reaches that host
+   through the dependency's tasks alone. A source that depends on another takes the question by its
+   update to sdk-template 0.5.1 and changes nothing in `live.yml` by hand, while what its other
+   files say of the question follows the Hand-apply notes of that release of the template. A source
+   that depends on no other source leaves this item, and so does one on an earlier tag of the
+   template until that update, since its workflow asks no address. Entry: none, since its callers
+   see no change.
 
 The lock's move to 0.5.6 fails no test of a source, since the release makes no check of
 `xippios.core.testing` stricter (§12; ADR-0058, decision 2). The family check, the recorder, the
