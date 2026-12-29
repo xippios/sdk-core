@@ -511,10 +511,12 @@ its own package, who leaves it, and the entry for the change that a source's cal
    runner that the upstream's gateway refused, even where the run ended green: its log holds no line
    `requests sent by the live run: <n>`, which core's testing plugin prints in that step after the
    live tests (decision 1). The release waits for the next nightly or one more dispatch, and the run
-   that the job `restart` starts is such a dispatch (decision 1). A source changes nothing by hand,
-   since step 3 of its `/release-prep` tells the live run by that line from its update to
-   sdk-template 0.5.1 on. A source on an earlier tag of the template leaves this item until that
-   update, since its workflow skips no pytest step. Entry: none, since its callers see no change.
+   that the job `restart` starts is such a dispatch (decision 1). A source takes `/release-prep`,
+   whose step 3 tells the live run by that line, by its update to sdk-template 0.5.1 and changes
+   nothing in it by hand, while what its other files say of the live run follows the Hand-apply
+   notes of that release of the template. A source on an earlier tag of the template leaves this item
+   until that update, since its workflow skips no pytest step. Entry: none, since its callers see no
+   change.
 
 The lock's move to 0.5.6 fails no test of a source, since the release makes no check of
 `xippios.core.testing` stricter (§12; ADR-0058, decision 2). The family check, the recorder, the

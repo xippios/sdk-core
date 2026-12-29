@@ -45,10 +45,11 @@ ADR-0043 points in a paragraph at its end.
 
 - Conventions §12 state the decision in one sentence beside the one on a run on an earlier commit,
   and the review checklist's item 13 judges a release's pull request by it.
-- A source changes nothing by hand. Step 3 of `/release-prep` tells the live evidence by the line
-  from sdk-template 0.5.1 on, and the workflow of an earlier tag skips no pytest step, so a green
-  run of it holds the line, which core prints from 0.4.1 on
-  (https://github.com/xippios/sdk-core/issues/335).
+- The decision itself asks no edit of a source's files. A source takes `/release-prep`, whose step 3
+  tells the live run by the line from sdk-template 0.5.1 on, by its update of the template, and what
+  its other files say of the live run follows the Hand-apply notes of that release of the template.
+- The workflow of an earlier tag of the template skips no pytest step, so a green run of it holds the
+  line, which core prints from 0.4.1 on (https://github.com/xippios/sdk-core/issues/335).
 - The answer names no least count, and this record sets none. Where the pytest step ran and every
   live test skipped at its setup, its key unset say, the plugin prints the line with the count 0,
   and this record gives no rule for such a run.
