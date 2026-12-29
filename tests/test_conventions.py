@@ -38,6 +38,7 @@ from pathlib import Path
 
 import pytest
 
+from xippios.core import reference
 from xippios.core.testing import family, plugin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -3105,6 +3106,26 @@ def test_section_5_names_unknown_code_as_the_refusal_of_either_list() -> None:
     refusals = sentence(text, "Core's own refusals before a request say `Nothing was sent.`")
     assert "`UnknownCode` for a packaged list" in refusals, refusals
     assert any("`UnknownCode` for upstream's list" in rule for rule in citing(5, 2))
+
+
+def test_section_5_and_the_handover_word_the_refusal_of_no_code_after_an_awaited_task() -> None:
+    # `check` answers as before there, so both texts say where the look-up's words differ
+    # (https://github.com/xippios/sdk-core/issues/775). The words are those of core's own call.
+    call = reference._Call()
+    call.tasks = 2  # the task that opened the call and one that it awaited
+    said = f"`{call.sent()}`"
+    for text, cited in ((section(5), f"{LOOK_UP}, "), (adopting_0_5_6()[1][1], "")):
+        rule = sentence(text, said)
+        for name in (
+            "`check`",
+            "empty list",
+            "other type",
+            f"({cited}decision 1)",
+            "`names_codes`",
+            "`Nothing was sent.`",
+            f"({cited}decision 2)",
+        ):
+            assert name in rule, f"{rule!r} does not name {name!r}"
 
 
 def test_the_record_of_the_look_up_changes_five_records_in_part() -> None:

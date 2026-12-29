@@ -746,7 +746,10 @@ caller gave it where that list holds it, and a data task takes no argument for t
 it, a mistyped one among them, costs one request for its list, which counts in the most requests
 that the tool's description states (§8), and none again while the list is kept (ADR-0074,
 decision 1). A value of the hint table, a value of the other type and an empty list are no code
-to look up and are refused as `check` refuses them (ADR-0074, decision 1). A code that upstream's
+to look up and are refused as `check` refuses them (ADR-0074, decision 1), but once the call's
+task awaited another task that `names_codes` decorates, whose requests core does not see, such a
+refusal says `This call read no list.` in place of `Nothing was sent.` where the call read none
+(ADR-0074, decision 2). A code that upstream's
 list lacks too is refused with `UnknownCode`, which names the list as upstream serves it and the
 day it was read, says what was sent, names the closest codes of that list and leaves out that the
 packaged list is out of date (ADR-0074, decision 2).
