@@ -688,7 +688,7 @@ async def get_joined_async(
             (["R9"], 9), "Upstream's regions and crops lists were read.", id="another list"
         ),
         pytest.param((["R9", 5], 104), "Upstream's regions list was read.", id="the other type"),
-        pytest.param((["R1", 5], 104), "No list was read.", id="no list read"),
+        pytest.param((["R1", 5], 104), "This call read no list.", id="no list read"),
         pytest.param(
             (["R9"], 9, get_areas_async), "Upstream's regions list was read.", id="a check"
         ),
@@ -704,6 +704,20 @@ async def test_a_refusal_claims_nothing_of_what_an_awaited_task_sent(
     message = str(info.value)
     assert f"). {sent}" in message
     assert "sent" not in message
+
+
+@pytest.mark.parametrize("region_code", [["R7"], ["R1", "R7"]])
+@pytest.mark.anyio
+async def test_a_refusal_by_a_kept_list_in_an_awaited_task_says_that_this_call_read_none(
+    region_code: list[str],
+) -> None:
+    await get_yields_async("R9", 104)  # an earlier call, whose list is kept
+    with pytest.raises(UnknownCode) as info:
+        await get_joined_async(region_code, 104)
+    assert str(info.value) == (
+        "'R7' is not a region_code in the regions list as upstream serves it (read "
+        f"{utcnow():%Y-%m-%d}). The list was kept from an earlier call, and this call read no list."
+    )
 
 
 @pytest.mark.anyio
