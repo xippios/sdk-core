@@ -2674,6 +2674,9 @@ ADOPTING_ITEMS = [
             "`look_up(param, value, fetch)`",
             "`check`",
             "`names_codes`",
+            "`hints=`",  # a value that is no code to look up
+            "`meta.names`",
+            "`Nothing was sent.`",
             "ADR-0074, decisions 1 to 4",
             "§4",
             "§5",
@@ -2685,13 +2688,21 @@ ADOPTING_ITEMS = [
     ),
     pytest.param(
         2,
-        ("`UnknownCode.from_live_list`", "`sent=`", "ADR-0074, decision 2", "§5", "`changed`"),
+        (
+            "`UnknownCode.from_live_list`",
+            "`sent=`",
+            "`closest=`",
+            "ADR-0074, decision 2",
+            "§5",
+            "`changed`",
+        ),
         id="the-refusal-of-a-live-list",
     ),
     pytest.param(
         3,
         (
             "`origin`",
+            "keyword-only",
             "`packaged`",
             "`upstream`",
             "`meta.retrieved_at`",
@@ -2719,12 +2730,22 @@ ADOPTING_ITEMS = [
     ),
     pytest.param(
         5,
-        ("`NotFoundError`", "the empty list", "§5", MISSING, PERIOD_ROW, "none"),
+        (
+            "`NotFoundError`",
+            "the empty list",
+            "`UnknownCode`",  # a code that a look-up refuses is no missing record
+            "`check`",  # a packaged table that none declares is a packaged list
+            "§4",
+            "§5",
+            MISSING,
+            PERIOD_ROW,
+            "none",
+        ),
         id="a-list-under-a-missing-record",
     ),
     pytest.param(
         6,
-        ("`classify`", "`kind 4`", "`kind 5`", "§10", BUILT, "none"),
+        ("`classify`", "`kind 3`", "`kind 4`", "`kind 5`", "§10", BUILT, "none"),
         id="two-marks-of-a-built-answer",
     ),
 ]
@@ -2741,6 +2762,31 @@ def test_each_change_of_core_0_5_6_says_what_a_source_does_leaves_and_enters(
     assert "leaves" in items[number], f"item {number} does not say who leaves it"
     entry = items[number].rsplit("Entry: ", 1)[1]
     assert names[-1] in entry, f"item {number}'s entry is not {names[-1]!r}: {entry!r}"
+
+
+@pytest.mark.parametrize(
+    ("items", "sections", "cited"),
+    [
+        pytest.param((1, 2, 3), (1, 4, 5), r"ADR-0074, (decision \d)", id="the-look-up"),
+        pytest.param((4,), (6, 10), r"ADR-0075, (decision \d)", id="the-keep"),
+        pytest.param((5,), (5,), rf"{MISSING}, (point [a-z])", id="a-list-under-a-missing-record"),
+        pytest.param((6,), (10,), rf"{BUILT}, (point [a-z])", id="two-marks-of-a-built-answer"),
+    ],
+)
+def test_the_items_on_core_0_5_6_cite_each_part_of_a_record_that_the_conventions_state(
+    items: tuple[int, ...], sections: tuple[int, ...], cited: str
+) -> None:
+    # §15's item 8 holds a source to the changed rules that the section lists, so an item that
+    # leaves one out frees the source from it.
+    stated = {part for number in sections for part in re.findall(cited, section(number))}
+    held = adopting_0_5_6()[1]
+    said = {
+        part
+        for number in items
+        for part in re.findall(r"\(((?:decision|point) \w)\)", held[number])
+    }
+    assert stated, f"§§{sections}: no sentence cites {cited!r}"
+    assert said == stated, f"the handover's items {items}: {sorted(stated ^ said)}"
 
 
 def test_a_list_task_s_filter_by_another_list_checks_by_the_origin_it_answers_from() -> None:
